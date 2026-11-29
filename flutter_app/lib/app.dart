@@ -10,17 +10,17 @@ class AppColors {
   AppColors._();
 
   // Brand accent
-  static const Color accent = Color(0xFFDC2626);
+  static const Color accent = Color(0xFFFF5722);
 
   // Dark mode
-  static const Color darkBg = Color(0xFF0B0F14);
-  static const Color darkSurface = Color(0xFF151B23);
-  static const Color darkSurfaceAlt = Color(0xFF1E1E1E);
-  static const Color darkBorder = Color(0xFF374151);
+  static const Color darkBg = Color(0xFF0A0D12);
+  static const Color darkSurface = Color(0xFF151A22);
+  static const Color darkSurfaceAlt = Color(0xFF202630);
+  static const Color darkBorder = Color(0xFF303946);
 
   // Light mode
   static const Color lightBg = Color(0xFFFFFFFF);
-  static const Color lightSurface = Color(0xFFF9F9F9);
+  static const Color lightSurface = Color(0xFFFFF7F4);
   static const Color lightBorder = Color(0xFFE5E5E5);
 
   // Status
