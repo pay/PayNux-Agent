@@ -157,9 +157,9 @@ class _SplashScreenState extends State<SplashScreen>
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Image.asset(
-                'assets/ic_launcher.png',
-                width: 80,
-                height: 80,
+                'assets/paynux_logo.png',
+                width: 96,
+                height: 96,
               ),
               const SizedBox(height: 24),
               Text(
@@ -173,7 +173,7 @@ class _SplashScreenState extends State<SplashScreen>
               ),
               const SizedBox(height: 8),
               Text(
-                'Your AI. Your Terminal. Your Control.',
+                'Smart Agent. Greater Control.',
                 style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),

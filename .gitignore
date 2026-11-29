@@ -42,3 +42,8 @@ flutter_app/widget.ctrlNotifier.value
 
 # Separate PRoot build repository
 /proot-static-build/
+.*-backup-*/
+*-backup-*/
+*.bak-*
+release-apk/
+20376

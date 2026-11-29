@@ -217,27 +217,54 @@ class ProcessManager(
     // Execute a command in proot (install mode) and return output.
     // Used during bootstrap for apt, chmod, etc.
     // ================================================================
-    fun runInProotSync(command: String, timeoutSeconds: Long = 900): String {
+    @Volatile
+    private var activeProcess: Process? = null
+
+    @Volatile
+    var cancelRequested: Boolean = false
+        private set
+
+    /** Kills the proot command currently run by [runInProotSync], if any. */
+    fun cancelActive() {
+        cancelRequested = true
+        try { activeProcess?.destroyForcibly() } catch (_: Exception) {}
+    }
+
+    /**
+     * @param onLine when non-null, stdout and stderr are read separately and every
+     *   line is reported live as (isStderr, line). When null, stderr is merged
+     *   into stdout exactly like before.
+     */
+    fun runInProotSync(
+        command: String,
+        timeoutSeconds: Long = 900,
+        onLine: ((Boolean, String) -> Unit)? = null,
+    ): String {
         val cmd = buildInstallCommand(command)
         val env = prootEnv()
 
         val pb = ProcessBuilder(cmd)
         pb.environment().clear()
         pb.environment().putAll(env)
-        pb.redirectErrorStream(true)
+        pb.redirectErrorStream(onLine == null)
 
+        cancelRequested = false
         val process = pb.start()
+        activeProcess = process
         val output = StringBuilder()
         val errorLines = StringBuilder()
 
-        val readerThread = Thread {
+        fun pump(stream: java.io.InputStream, isStderr: Boolean): Thread = Thread {
             try {
-                BufferedReader(InputStreamReader(process.inputStream)).use { reader ->
+                BufferedReader(InputStreamReader(stream)).use { reader ->
                     var line: String?
                     while (reader.readLine().also { line = it } != null) {
                         val l = line ?: continue
                         if (l.contains("proot warning") || l.contains("can't sanitize")) {
                             continue
+                        }
+                        if (l.isNotEmpty()) {
+                            try { onLine?.invoke(isStderr, l) } catch (_: Exception) {}
                         }
                         synchronized(output) {
                             output.appendLine(l)
@@ -256,13 +283,16 @@ class ProcessManager(
                     }
                 }
             } catch (_: Exception) {
-                // Process may close the stream on timeout.
+                // Process may close the stream on timeout or cancel.
             }
         }.apply {
-            name = "ProotOutputReader"
+            name = if (isStderr) "ProotErrReader" else "ProotOutputReader"
             isDaemon = true
             start()
         }
+
+        val readerThread = pump(process.inputStream, false)
+        val errThread = if (onLine != null) pump(process.errorStream, true) else null
 
         val exited = process.waitFor(
             timeoutSeconds,
@@ -273,7 +303,10 @@ class ProcessManager(
             process.destroyForcibly()
             process.waitFor(5, java.util.concurrent.TimeUnit.SECONDS)
             try { process.inputStream.close() } catch (_: Exception) {}
+            try { process.errorStream.close() } catch (_: Exception) {}
             readerThread.join(2000)
+            errThread?.join(2000)
+            activeProcess = null
             val tail = synchronized(output) { output.toString().takeLast(2000) }
             throw RuntimeException(
                 "Command timed out after ${timeoutSeconds}s. Output: $tail"
@@ -281,9 +314,15 @@ class ProcessManager(
         }
 
         readerThread.join(5000)
+        errThread?.join(5000)
         try { process.inputStream.close() } catch (_: Exception) {}
+        try { process.errorStream.close() } catch (_: Exception) {}
+        activeProcess = null
 
         val exitCode = process.exitValue()
+        if (cancelRequested) {
+            throw RuntimeException("Command cancelled")
+        }
         if (exitCode != 0) {
             val errorOutput = synchronized(output) {
                 errorLines.toString().takeLast(3000).ifEmpty {

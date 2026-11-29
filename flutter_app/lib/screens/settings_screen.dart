@@ -16,7 +16,8 @@ class SettingsScreen extends StatefulWidget {
   State<SettingsScreen> createState() => _SettingsScreenState();
 }
 
-class _SettingsScreenState extends State<SettingsScreen> {
+class _SettingsScreenState extends State<SettingsScreen>
+    with WidgetsBindingObserver {
   final _prefs = PreferencesService();
   bool _autoStart = false;
   bool _batteryOptimized = true;
@@ -29,7 +30,30 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _loadSettings();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _refreshStoragePermission();
+    }
+  }
+
+  Future<void> _refreshStoragePermission() async {
+    try {
+      final granted = await NativeBridge.hasStoragePermission();
+      if (mounted) {
+        setState(() => _storageGranted = granted);
+      }
+    } catch (_) {}
   }
 
   Future<void> _loadSettings() async {
@@ -93,12 +117,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ListTile(
                   title: const Text('Setup Storage'),
                   subtitle: Text(_storageGranted
-                      ? 'Granted — proot can access /sdcard. Revoke if not needed.'
-                      : 'Not granted (recommended) — tap to grant only if needed'),
+                      ? 'Granted — proot can access shared storage.'
+                      : 'Not granted — tap to enable shared storage access.'),
                   leading: const Icon(Icons.sd_storage),
                   trailing: _storageGranted
-                      ? const Icon(Icons.warning_amber, color: AppColors.statusAmber)
-                      : const Icon(Icons.check_circle, color: AppColors.statusGreen),
+                      ? const Icon(Icons.check_circle, color: AppColors.statusGreen)
+                      : const Icon(Icons.warning_amber, color: AppColors.statusAmber),
                   onTap: () async {
                     await NativeBridge.requestStoragePermission();
                     final granted = await NativeBridge.hasStoragePermission();

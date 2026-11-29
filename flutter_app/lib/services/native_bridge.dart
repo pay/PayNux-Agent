@@ -34,10 +34,31 @@ class NativeBridge {
     return await _channel.invokeMethod('extractRootfs', {'tarPath': tarPath});
   }
 
-  static Future<String> runInProot(String command, {int timeout = 900}) async {
-    return await _channel
-        .invokeMethod('runInProot', {'command': command, 'timeout': timeout});
+  /// Runs [command] inside PRoot. With [stream] = true every stdout/stderr
+  /// line is also pushed live through [setupLogStream] while it runs.
+  static Future<String> runInProot(
+    String command, {
+    int timeout = 900,
+    bool stream = false,
+  }) async {
+    return await _channel.invokeMethod('runInProot', {
+      'command': command,
+      'timeout': timeout,
+      'stream': stream,
+    });
   }
+
+  /// Kills the running setup command (and flags the rootfs extraction to stop).
+  static Future<bool> cancelSetup() async {
+    return await _channel.invokeMethod('cancelSetup');
+  }
+
+  /// Live setup output. Each event is `O|<line>` (stdout) or `E|<line>` (stderr).
+  static Stream<String> get setupLogStream =>
+      const EventChannel(AppConstants.setupLogEventChannelName)
+          .receiveBroadcastStream()
+          .where((e) => e is String)
+          .cast<String>();
 
   static Future<bool> startGateway() async {
     return await _channel.invokeMethod('startGateway');

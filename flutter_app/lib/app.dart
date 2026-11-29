@@ -12,6 +12,13 @@ class AppColors {
   // Brand accent
   static const Color accent = Color(0xFFFF5722);
 
+  // PayNux brand (logo gradient + setup/terminal UI)
+  static const Color brandRed = Color(0xFFFF2D1F);
+  static const Color brandOrange = Color(0xFFFF7A00);
+  static const Color brandAmber = Color(0xFFFFB300);
+  static const Color terminalBg = Color(0xFF05070A);
+  static const Color panelBg = Color(0xFF0F131A);
+
   // Dark mode
   static const Color darkBg = Color(0xFF0A0D12);
   static const Color darkSurface = Color(0xFF151A22);

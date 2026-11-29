@@ -35,6 +35,11 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterActivity() {
     private val CHANNEL = "com.pocketdev.paynuxagent/native"
     private val EVENT_CHANNEL = "com.pocketdev.paynuxagent/gateway_logs"
+    private val SETUP_LOG_CHANNEL = "com.pocketdev.paynuxagent/setup_logs"
+
+    // Live setup output (stdout/stderr of proot commands) -> Dart mini terminal.
+    @Volatile
+    private var setupLogSink: EventChannel.EventSink? = null
 
     private lateinit var bootstrapManager: BootstrapManager
     private lateinit var processManager: ProcessManager
@@ -95,10 +100,19 @@ class MainActivity : FlutterActivity() {
                 "runInProot" -> {
                     val command = call.argument<String>("command")
                     val timeout = call.argument<Int>("timeout")?.toLong() ?: 900L
+                    val stream = call.argument<Boolean>("stream") ?: false
                     if (command != null) {
                         Thread {
                             try {
-                                val output = processManager.runInProotSync(command, timeout)
+                                val output = if (stream) {
+                                    processManager.runInProotSync(command, timeout) { isErr, line ->
+                                        // Prefix: "E|" = stderr, "O|" = stdout.
+                                        val msg = (if (isErr) "E|" else "O|") + line
+                                        runOnUiThread { setupLogSink?.success(msg) }
+                                    }
+                                } else {
+                                    processManager.runInProotSync(command, timeout)
+                                }
                                 runOnUiThread { result.success(output) }
                             } catch (e: Exception) {
                                 runOnUiThread { result.error("PROOT_ERROR", e.message, null) }
@@ -107,6 +121,11 @@ class MainActivity : FlutterActivity() {
                     } else {
                         result.error("INVALID_ARGS", "command required", null)
                     }
+                }
+                "cancelSetup" -> {
+                    processManager.cancelActive()
+                    bootstrapManager.cancelRequested = true
+                    result.success(true)
                 }
                 "startGateway" -> {
                     try {
@@ -446,9 +465,22 @@ class MainActivity : FlutterActivity() {
                 "requestStoragePermission" -> {
                     try {
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                            if (!Environment.isExternalStorageManager()) {
-                                val intent = Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)
-                                startActivity(intent)
+                            if (Environment.isExternalStorageManager()) {
+                                result.success(true)
+                            } else {
+                                val appIntent = Intent(
+                                    Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                                    Uri.parse("package:$packageName")
+                                )
+                                try {
+                                    startActivity(appIntent)
+                                } catch (_: Exception) {
+                                    val fallbackIntent = Intent(
+                                        Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION
+                                    )
+                                    startActivity(fallbackIntent)
+                                }
+                                result.success(false)
                             }
                         } else {
                             ActivityCompat.requestPermissions(
@@ -459,8 +491,8 @@ class MainActivity : FlutterActivity() {
                                 ),
                                 STORAGE_PERMISSION_REQUEST
                             )
+                            result.success(false)
                         }
-                        result.success(true)
                     } catch (e: Exception) {
                         result.error("STORAGE_ERROR", e.message, null)
                     }
@@ -594,6 +626,17 @@ class MainActivity : FlutterActivity() {
                 }
                 override fun onCancel(arguments: Any?) {
                     GatewayService.logSink = null
+                }
+            }
+        )
+
+        EventChannel(flutterEngine.dartExecutor.binaryMessenger, SETUP_LOG_CHANNEL).setStreamHandler(
+            object : EventChannel.StreamHandler {
+                override fun onListen(arguments: Any?, events: EventChannel.EventSink?) {
+                    setupLogSink = events
+                }
+                override fun onCancel(arguments: Any?) {
+                    setupLogSink = null
                 }
             }
         )

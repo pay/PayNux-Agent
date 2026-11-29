@@ -7,6 +7,7 @@ enum SetupStep {
   configuringEnvironment,
   complete,
   error,
+  cancelled,
 }
 
 class SetupState {
@@ -15,11 +16,16 @@ class SetupState {
   final String message;
   final String? error;
 
+  /// Overall progress of the whole setup (0..1). `null` = unknown, the UI
+  /// then shows an indeterminate indicator.
+  final double? overall;
+
   const SetupState({
     this.step = SetupStep.checkingStatus,
     this.progress = 0.0,
     this.message = '',
     this.error,
+    this.overall,
   });
 
   SetupState copyWith({
@@ -27,17 +33,20 @@ class SetupState {
     double? progress,
     String? message,
     String? error,
+    double? overall,
   }) {
     return SetupState(
       step: step ?? this.step,
       progress: progress ?? this.progress,
       message: message ?? this.message,
       error: error,
+      overall: overall ?? this.overall,
     );
   }
 
   bool get isComplete => step == SetupStep.complete;
   bool get hasError => step == SetupStep.error;
+  bool get isCancelled => step == SetupStep.cancelled;
 
   String get stepLabel {
     switch (step) {
@@ -57,6 +66,8 @@ class SetupState {
         return 'Setup complete';
       case SetupStep.error:
         return 'Error';
+      case SetupStep.cancelled:
+        return 'Cancelled';
     }
   }
 
@@ -77,6 +88,7 @@ class SetupState {
       case SetupStep.complete:
         return 6;
       case SetupStep.error:
+      case SetupStep.cancelled:
         return -1;
     }
   }

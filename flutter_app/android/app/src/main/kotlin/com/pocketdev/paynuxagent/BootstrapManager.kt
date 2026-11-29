@@ -127,7 +127,11 @@ class BootstrapManager(
         if (made.add(parent.path)) parent.mkdirs()
     }
 
+    @Volatile
+    var cancelRequested: Boolean = false
+
     fun extractRootfs(tarPath: String) {
+        cancelRequested = false
         val rootfs = File(rootfsDir)
         // Clean up any previous failed extraction
         if (rootfs.exists()) {
@@ -155,6 +159,9 @@ class BootstrapManager(
                         TarArchiveInputStream(gis).use { tis ->
                             var entry: TarArchiveEntry? = tis.nextEntry
                             while (entry != null) {
+                                if (cancelRequested) {
+                                    throw java.io.IOException("Extraction cancelled")
+                                }
                                 entryCount++
                                 val name = entry.name
                                     .removePrefix("./")
