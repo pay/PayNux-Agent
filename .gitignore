@@ -47,3 +47,6 @@ flutter_app/widget.ctrlNotifier.value
 *.bak-*
 release-apk/
 20376
+key.properties
+*.jks
+*.keystore
