@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/paynux_brand.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../app.dart';
@@ -103,9 +104,16 @@ class _LogsScreenState extends State<LogsScreen> {
     final allVisibleSelected =
         visible.isNotEmpty && visible.every((entry) => _selected.contains(entry.key));
 
-    return Scaffold(
+    return PayNuxBackground(
+      child: Scaffold(
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
-        title: const Text('Gateway Logs'),
+        backgroundColor: Colors.transparent,
+        foregroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        title: const PayNuxAppBarTitle('Gateway Logs'),
+        bottom: const PayNuxAppBarLine(),
         actions: [
           IconButton(
             icon: Icon(
@@ -188,7 +196,7 @@ class _LogsScreenState extends State<LogsScreen> {
           ),
         ],
       ),
-    );
+    ));
   }
 
   Widget _buildLogList(

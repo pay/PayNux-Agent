@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import '../widgets/paynux_brand.dart';
 import 'package:flutter/services.dart';
 import 'package:xterm/xterm.dart';
 import 'package:flutter_pty/flutter_pty.dart';
@@ -327,13 +328,16 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return PayNuxBackground(
+      child: Scaffold(
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF11181F),
+        backgroundColor: Colors.transparent,
         foregroundColor: Colors.white,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
-        title: const Text('PayNux Agent Setup'),
+        title: const PayNuxAppBarTitle('Onboarding'),
+        bottom: const PayNuxAppBarLine(),
         leading: widget.isFirstRun
             ? null
             : IconButton(
@@ -452,6 +456,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             ),
         ],
       ),
-    );
+    ));
   }
 }

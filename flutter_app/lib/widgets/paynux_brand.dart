@@ -122,3 +122,45 @@ class PayNuxGlassCard extends StatelessWidget {
     );
   }
 }
+
+/// App bar title used by the terminal-style screens: orange "> " prompt + name.
+class PayNuxAppBarTitle extends StatelessWidget {
+  final String title;
+  const PayNuxAppBarTitle(this.title, {super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Text.rich(
+      TextSpan(
+        children: [
+          TextSpan(
+            text: '> ',
+            style: TextStyle(color: AppColors.brandOrange.withValues(alpha: 0.7)),
+          ),
+          TextSpan(text: title),
+        ],
+      ),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: const TextStyle(
+        fontFamily: 'DejaVuSansMono',
+        fontSize: 18,
+        fontWeight: FontWeight.w700,
+        color: AppColors.brandOrange,
+      ),
+    );
+  }
+}
+
+/// Thin orange line under the app bar (use as `AppBar.bottom`).
+class PayNuxAppBarLine extends StatelessWidget implements PreferredSizeWidget {
+  const PayNuxAppBarLine({super.key});
+
+  @override
+  Size get preferredSize => const Size.fromHeight(1);
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(height: 1, color: const Color(0x99FF7A00));
+  }
+}

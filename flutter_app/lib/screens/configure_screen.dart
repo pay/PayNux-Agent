@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import '../widgets/paynux_brand.dart';
 import 'package:flutter/services.dart';
 import 'package:xterm/xterm.dart';
 import 'package:flutter_pty/flutter_pty.dart';
@@ -236,9 +237,16 @@ class _ConfigureScreenState extends State<ConfigureScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return PayNuxBackground(
+      child: Scaffold(
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
-        title: const Text('Hermes Agent Configure'),
+        backgroundColor: Colors.transparent,
+        foregroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        title: const PayNuxAppBarTitle('Configure'),
+        bottom: const PayNuxAppBarLine(),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: () => Navigator.of(context).pop(),
@@ -348,6 +356,6 @@ class _ConfigureScreenState extends State<ConfigureScreen> {
             ),
         ],
       ),
-    );
+    ));
   }
 }
