@@ -5,8 +5,10 @@ import 'package:path_provider/path_provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../app.dart';
 import '../constants.dart';
+import '../services/dev_tools_controller.dart';
 import '../services/native_bridge.dart';
 import '../services/preferences_service.dart';
+import '../widgets/dev_tools_panel.dart';
 import '../widgets/paynux_brand.dart';
 import 'setup_wizard_screen.dart';
 
@@ -28,6 +30,10 @@ class _SettingsScreenState extends State<SettingsScreen>
   bool _loading = true;
   bool _storageGranted = false;
 
+  // Which collapsible sections are open (General starts open).
+  final Set<String> _open = {'general'};
+  final DevToolsController _devTools = DevToolsController();
+
   @override
   void initState() {
     super.initState();
@@ -38,6 +44,7 @@ class _SettingsScreenState extends State<SettingsScreen>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _devTools.dispose();
     super.dispose();
   }
 
@@ -82,9 +89,26 @@ class _SettingsScreenState extends State<SettingsScreen>
   }
 
   static const Color _muted = Color(0xFFB8C0CC);
+  static const Color _divider = Color(0x1FFFFFFF);
+
+  void _toggle(String id) {
+    final opening = !_open.contains(id);
+    setState(() {
+      if (opening) {
+        _open.add(id);
+      } else {
+        _open.remove(id);
+      }
+    });
+    // Install status is only read when the card is opened.
+    if (opening && id == 'dev') _devTools.refresh();
+  }
 
   @override
   Widget build(BuildContext context) {
+    final hermesOk = _status['hermesInstalled'] == true;
+    final rootfsOk = _status['rootfsExists'] == true;
+
     return PayNuxBackground(
       child: Scaffold(
         backgroundColor: Colors.transparent,
@@ -101,99 +125,126 @@ class _SettingsScreenState extends State<SettingsScreen>
             : ListView(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
                 children: [
-                  _section('GENERAL', [
-                    _row(
-                      icon: Icons.play_circle_outline,
-                      title: 'Auto-start gateway',
-                      subtitle: 'Start the gateway when the app opens',
-                      trailing: Switch(
-                        value: _autoStart,
-                        activeTrackColor: AppColors.brandOrange,
-                        onChanged: _setAutoStart,
+                  _collapsible(
+                    id: 'general',
+                    icon: Icons.tune,
+                    title: 'General',
+                    subtitle:
+                        'Auto-start ${_autoStart ? 'on' : 'off'} • Battery • Storage',
+                    body: _rows([
+                      _row(
+                        icon: Icons.play_circle_outline,
+                        title: 'Auto-start gateway',
+                        subtitle: 'Start the gateway when the app opens',
+                        trailing: Switch(
+                          value: _autoStart,
+                          activeTrackColor: AppColors.brandOrange,
+                          onChanged: _setAutoStart,
+                        ),
+                        onTap: () => _setAutoStart(!_autoStart),
                       ),
-                      onTap: () => _setAutoStart(!_autoStart),
-                    ),
-                    _row(
-                      icon: Icons.battery_alert,
-                      title: 'Battery optimization',
-                      subtitle: _batteryOptimized
-                          ? 'Optimized (may kill background sessions)'
-                          : 'Unrestricted (recommended)',
-                      trailing: _statusIcon(!_batteryOptimized),
-                      onTap: () async {
-                        await NativeBridge.requestBatteryOptimization();
-                        final optimized =
-                            await NativeBridge.isBatteryOptimized();
-                        setState(() => _batteryOptimized = optimized);
-                      },
-                    ),
-                    _row(
-                      icon: Icons.sd_storage,
-                      title: 'Shared storage',
-                      subtitle: _storageGranted
-                          ? 'Granted'
-                          : 'Not granted, tap to enable',
-                      trailing: _statusIcon(_storageGranted),
-                      onTap: () async {
-                        await NativeBridge.requestStoragePermission();
-                        final granted =
-                            await NativeBridge.hasStoragePermission();
-                        setState(() => _storageGranted = granted);
-                      },
-                    ),
-                  ]),
-                  _section('SYSTEM', [
-                    _infoRow('Architecture', _arch),
-                    _infoRow('PRoot', _prootPath, small: true),
-                    _infoRow(
-                      'Rootfs',
-                      _status['rootfsExists'] == true
-                          ? 'Installed'
-                          : 'Not installed',
-                      valueColor: _status['rootfsExists'] == true
-                          ? AppColors.statusGreen
-                          : AppColors.statusAmber,
-                    ),
-                    _infoRow('Python', 'Managed by Hermes (uv)'),
-                    _infoRow(
-                      'Hermes Engine',
-                      _status['hermesInstalled'] == true
-                          ? 'Installed'
-                          : 'Not installed',
-                      valueColor: _status['hermesInstalled'] == true
-                          ? AppColors.statusGreen
-                          : AppColors.statusAmber,
-                    ),
-                  ]),
-                  _section('MAINTENANCE', [
-                    _row(
-                      icon: Icons.upload_file,
-                      title: 'Export snapshot',
-                      subtitle: 'Backup config to Downloads',
-                      trailing: _chevron,
-                      onTap: _exportSnapshot,
-                    ),
-                    _row(
-                      icon: Icons.download,
-                      title: 'Import snapshot',
-                      subtitle: 'Restore config from backup',
-                      trailing: _chevron,
-                      onTap: _importSnapshot,
-                    ),
-                    _row(
-                      icon: Icons.build,
-                      title: 'Re-run setup',
-                      subtitle: 'Reinstall or repair the environment',
-                      trailing: _chevron,
-                      onTap: () => Navigator.of(context).pushReplacement(
-                        MaterialPageRoute(
-                          builder: (_) => const SetupWizardScreen(),
+                      _row(
+                        icon: Icons.battery_alert,
+                        title: 'Battery optimization',
+                        subtitle: _batteryOptimized
+                            ? 'Optimized (may kill background sessions)'
+                            : 'Unrestricted (recommended)',
+                        trailing: _statusIcon(!_batteryOptimized),
+                        onTap: () async {
+                          await NativeBridge.requestBatteryOptimization();
+                          final optimized =
+                              await NativeBridge.isBatteryOptimized();
+                          setState(() => _batteryOptimized = optimized);
+                        },
+                      ),
+                      _row(
+                        icon: Icons.sd_storage,
+                        title: 'Shared storage',
+                        subtitle: _storageGranted
+                            ? 'Granted'
+                            : 'Not granted, tap to enable',
+                        trailing: _statusIcon(_storageGranted),
+                        onTap: () async {
+                          await NativeBridge.requestStoragePermission();
+                          final granted =
+                              await NativeBridge.hasStoragePermission();
+                          setState(() => _storageGranted = granted);
+                        },
+                      ),
+                    ]),
+                  ),
+                  _collapsible(
+                    id: 'dev',
+                    icon: Icons.code,
+                    title: 'Developer tools',
+                    subtitle: 'Core tools + 4 optional toolchains',
+                    body: DevToolsPanel(controller: _devTools),
+                  ),
+                  _collapsible(
+                    id: 'system',
+                    icon: Icons.memory,
+                    title: 'System',
+                    subtitle:
+                        '${_arch.isEmpty ? '-' : _arch} • Hermes ${hermesOk ? 'installed' : 'not installed'}',
+                    body: _rows([
+                      _infoRow('Architecture', _arch),
+                      _infoRow('PRoot', _prootPath, small: true),
+                      _infoRow(
+                        'Rootfs',
+                        rootfsOk ? 'Installed' : 'Not installed',
+                        valueColor: rootfsOk
+                            ? AppColors.statusGreen
+                            : AppColors.statusAmber,
+                      ),
+                      _infoRow('Python', 'Managed by Hermes (uv)'),
+                      _infoRow(
+                        'Hermes Engine',
+                        hermesOk ? 'Installed' : 'Not installed',
+                        valueColor: hermesOk
+                            ? AppColors.statusGreen
+                            : AppColors.statusAmber,
+                      ),
+                    ]),
+                  ),
+                  _collapsible(
+                    id: 'maintenance',
+                    icon: Icons.build_circle_outlined,
+                    title: 'Maintenance',
+                    subtitle: 'Snapshot backup • Re-run setup',
+                    body: _rows([
+                      _row(
+                        icon: Icons.upload_file,
+                        title: 'Export snapshot',
+                        subtitle: 'Backup config to Downloads',
+                        trailing: _chevron,
+                        onTap: _exportSnapshot,
+                      ),
+                      _row(
+                        icon: Icons.download,
+                        title: 'Import snapshot',
+                        subtitle: 'Restore config from backup',
+                        trailing: _chevron,
+                        onTap: _importSnapshot,
+                      ),
+                      _row(
+                        icon: Icons.build,
+                        title: 'Re-run setup',
+                        subtitle: 'Reinstall or repair the environment',
+                        trailing: _chevron,
+                        onTap: () => Navigator.of(context).pushReplacement(
+                          MaterialPageRoute(
+                            builder: (_) => const SetupWizardScreen(),
+                          ),
                         ),
                       ),
-                    ),
-                  ]),
-                  _section('ABOUT', [
-                    Padding(
+                    ]),
+                  ),
+                  _collapsible(
+                    id: 'about',
+                    icon: Icons.info_outline,
+                    title: 'About',
+                    subtitle: 'v${AppConstants.version} • ${AppConstants.license}',
+                    body: Padding(
                       padding: const EdgeInsets.fromLTRB(14, 10, 6, 10),
                       child: Row(
                         children: [
@@ -217,11 +268,8 @@ class _SettingsScreenState extends State<SettingsScreen>
                                 ),
                                 SizedBox(height: 2),
                                 Text(
-                                  'v${AppConstants.version} • Powered by Hermes • ${AppConstants.license}',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: _muted,
-                                  ),
+                                  'Powered by Hermes',
+                                  style: TextStyle(fontSize: 12, color: _muted),
                                 ),
                               ],
                             ),
@@ -246,7 +294,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                         ],
                       ),
                     ),
-                  ]),
+                  ),
                 ],
               ),
       ),
@@ -267,47 +315,96 @@ class _SettingsScreenState extends State<SettingsScreen>
         color: ok ? AppColors.statusGreen : AppColors.statusAmber,
       );
 
-  /// Section label + one compact card with thin dividers between rows.
-  Widget _section(String title, List<Widget> rows) {
+  /// Collapsible card: header (icon, title, summary, chevron) + body.
+  Widget _collapsible({
+    required String id,
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required Widget body,
+  }) {
+    final open = _open.contains(id);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: PayNuxGlassCard(
+        padding: EdgeInsets.zero,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(15),
+          child: Material(
+            color: Colors.transparent,
+            child: Column(
+              children: [
+                InkWell(
+                  onTap: () => _toggle(id),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 38,
+                          height: 38,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF2B1F1B),
+                            borderRadius: BorderRadius.circular(11),
+                          ),
+                          child: Icon(icon,
+                              size: 20, color: AppColors.brandOrange),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                title,
+                                style: const TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w700,
+                                  color: Colors.white,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                subtitle,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                    fontSize: 12, color: _muted),
+                              ),
+                            ],
+                          ),
+                        ),
+                        AnimatedRotation(
+                          turns: open ? 0.5 : 0,
+                          duration: const Duration(milliseconds: 200),
+                          child: const Icon(Icons.expand_more, color: _muted),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                if (open) ...[
+                  const Divider(height: 1, thickness: 1, color: _divider),
+                  body,
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Rows separated by thin dividers.
+  Widget _rows(List<Widget> rows) {
     final children = <Widget>[];
     for (var i = 0; i < rows.length; i++) {
       if (i > 0) {
-        children.add(
-          const Divider(height: 1, thickness: 1, color: Color(0x1FFFFFFF)),
-        );
+        children.add(const Divider(height: 1, thickness: 1, color: _divider));
       }
       children.add(rows[i]);
     }
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(4, 0, 4, 6),
-            child: Text(
-              title,
-              style: const TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 1.2,
-                color: _muted,
-              ),
-            ),
-          ),
-          PayNuxGlassCard(
-            padding: EdgeInsets.zero,
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(15),
-              child: Material(
-                color: Colors.transparent,
-                child: Column(children: children),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
+    return Column(children: children);
   }
 
   Widget _row({
