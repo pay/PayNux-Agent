@@ -1,11 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 
 import '../app.dart';
-import '../providers/gateway_provider.dart';
 import '../widgets/paynux_brand.dart';
 import '../widgets/gateway_controls.dart';
-import '../widgets/status_card.dart';
 import 'configure_screen.dart';
 import 'onboarding_screen.dart';
 import 'terminal_screen.dart';
@@ -51,86 +48,75 @@ class DashboardScreen extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _buildBrandHeader(),
-            const SizedBox(height: 24),
+            const SizedBox(height: 20),
 
             _sectionLabel('GATEWAY CONTROL'),
-            const SizedBox(height: 11),
+            const SizedBox(height: 10),
             const GatewayControls(),
 
-            const SizedBox(height: 12),
-            Consumer<GatewayProvider>(
-              builder: (context, provider, _) {
-                return _buildStatusCard(
-                  Theme.of(context),
-                  'Gateway',
-                  provider.statusLabel,
-                  icon: provider.isRunning
-                      ? Icons.check_circle_rounded
-                      : Icons.power_settings_new_rounded,
-                  color: provider.statusColor,
-                );
-              },
-            ),
-
-            const SizedBox(height: 25),
+            const SizedBox(height: 22),
+            _sectionLabel('QUICK ACCESS'),
+            const SizedBox(height: 10),
             Row(
               children: [
-                _sectionLabel('QUICK ACCESS'),
-                const Spacer(),
-                const Text(
-                  '4 TOOLS',
-                  style: TextStyle(
-                    color: Color(0xFF687384),
-                    fontSize: 9,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 1.2,
+                Expanded(
+                  child: _buildTile(
+                    title: 'Terminal',
+                    subtitle: 'Linux shell',
+                    icon: Icons.terminal_rounded,
+                    featured: true,
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const TerminalScreen(),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _buildTile(
+                    title: 'Onboarding',
+                    subtitle: 'API keys & setup',
+                    icon: Icons.rocket_launch_rounded,
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const OnboardingScreen(),
+                      ),
+                    ),
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 11),
-
-            _buildActionCard(
-              title: 'Terminal',
-              subtitle: 'Linux shell · command line',
-              icon: Icons.terminal_rounded,
-              featured: true,
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const TerminalScreen()),
-              ),
-            ),
             const SizedBox(height: 10),
-
-            _buildActionCard(
-              title: 'Onboarding',
-              subtitle: 'API keys & initial setup',
-              icon: Icons.rocket_launch_rounded,
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const OnboardingScreen()),
-              ),
-            ),
-            const SizedBox(height: 10),
-
-            _buildActionCard(
-              title: 'Configure',
-              subtitle: 'Gateway configuration',
-              icon: Icons.tune_rounded,
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const ConfigureScreen()),
-              ),
-            ),
-            const SizedBox(height: 10),
-
-            _buildActionCard(
-              title: 'Logs',
-              subtitle: 'Activity & system logs',
-              icon: Icons.receipt_long_rounded,
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const LogsScreen()),
-              ),
+            Row(
+              children: [
+                Expanded(
+                  child: _buildTile(
+                    title: 'Configure',
+                    subtitle: 'Gateway config',
+                    icon: Icons.tune_rounded,
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const ConfigureScreen(),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _buildTile(
+                    title: 'Logs',
+                    subtitle: 'Activity & logs',
+                    icon: Icons.receipt_long_rounded,
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const LogsScreen()),
+                    ),
+                  ),
+                ),
+              ],
             ),
 
-            const SizedBox(height: 26),
+            const SizedBox(height: 22),
             Center(
               child: Column(
                 children: [
@@ -163,10 +149,12 @@ class DashboardScreen extends StatelessWidget {
     ));
   }
 
+  /// Header card with the PayNux robot mascot emerging from its bottom edge.
   Widget _buildBrandHeader() {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(17),
+      height: 132,
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         gradient: const LinearGradient(
           colors: [
@@ -180,16 +168,28 @@ class DashboardScreen extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: _orange.withAlpha(65)),
       ),
-      child: Row(
+      child: Stack(
         children: [
-          Image.asset('assets/paynux_logo.png', width: 61, height: 61),
-          const SizedBox(width: 15),
-          const Expanded(
+          Positioned(
+            right: -4,
+            bottom: 0,
+            height: 132,
+            child: Image.asset(
+              'assets/paynux_mascot.png',
+              fit: BoxFit.fitHeight,
+              semanticLabel: 'PayNux robot mascot',
+            ),
+          ),
+          const Padding(
+            padding: EdgeInsets.fromLTRB(18, 0, 150, 0),
             child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   'Your workspace',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     color: Colors.white,
                     fontSize: 19,
@@ -200,12 +200,10 @@ class DashboardScreen extends StatelessWidget {
                 SizedBox(height: 5),
                 Text(
                   'Smart Agent • Always Online',
-                  style: TextStyle(
-                    color: _muted,
-                    fontSize: 11,
-                  ),
+                  maxLines: 2,
+                  style: TextStyle(color: _muted, fontSize: 11),
                 ),
-                SizedBox(height: 9),
+                SizedBox(height: 10),
                 Row(
                   children: [
                     Icon(Icons.circle, color: _orange, size: 7),
@@ -244,7 +242,8 @@ class DashboardScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildActionCard({
+  /// Compact quick-access tile (2 per row).
+  Widget _buildTile({
     required String title,
     required String subtitle,
     required IconData icon,
@@ -258,7 +257,7 @@ class DashboardScreen extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         onTap: onTap,
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+          padding: const EdgeInsets.all(13),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
@@ -266,11 +265,12 @@ class DashboardScreen extends StatelessWidget {
               width: featured ? 1 : 0.7,
             ),
           ),
-          child: Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Container(
-                width: 44,
-                height: 44,
+                width: 38,
+                height: 38,
                 decoration: BoxDecoration(
                   gradient: featured
                       ? LinearGradient(
@@ -278,62 +278,36 @@ class DashboardScreen extends StatelessWidget {
                         )
                       : null,
                   color: featured ? null : _elevated,
-                  borderRadius: BorderRadius.circular(13),
+                  borderRadius: BorderRadius.circular(11),
                 ),
                 child: Icon(
                   icon,
                   color: featured ? _orange : const Color(0xFFB5BFCC),
-                  size: 22,
+                  size: 20,
                 ),
               ),
-              const SizedBox(width: 13),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      subtitle,
-                      style: const TextStyle(
-                        color: _muted,
-                        fontSize: 10.5,
-                      ),
-                    ),
-                  ],
+              const SizedBox(height: 12),
+              Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
-              Icon(
-                Icons.arrow_forward_ios_rounded,
-                color: featured ? _orange : const Color(0xFF697586),
-                size: 15,
+              const SizedBox(height: 3),
+              Text(
+                subtitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: _muted, fontSize: 11),
               ),
             ],
           ),
         ),
       ),
-    );
-  }
-
-  Widget _buildStatusCard(
-    ThemeData theme,
-    String title,
-    String value, {
-    required IconData icon,
-    required Color color,
-  }) {
-    return StatusCard(
-      title: title,
-      value: value,
-      icon: icon,
-      iconColor: color,
     );
   }
 }

@@ -8,7 +8,7 @@ import '../models/setup_log.dart';
 import '../models/setup_state.dart';
 import 'native_bridge.dart';
 
-/// Marker files under <filesDir>/setup_state so a failed or interrupted setup
+/// Marker files under `<filesDir>/setup_state` so a failed or interrupted setup
 /// resumes at the failed step instead of starting over.
 class _Checkpoints {
   _Checkpoints(String filesDir) : dir = Directory('$filesDir/setup_state');

@@ -41,6 +41,7 @@ flutter:
     - assets/ic_launcher.png
     - assets/paynux_launcher.png
     - assets/paynux_logo.png
+    - assets/paynux_mascot.png
   fonts:
     - family: DejaVuSansMono
       fonts:
