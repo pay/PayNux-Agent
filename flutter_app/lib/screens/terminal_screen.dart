@@ -5,6 +5,8 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 import 'package:flutter/services.dart';
 import 'package:xterm/xterm.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../app.dart';
+import '../widgets/paynux_brand.dart';
 import '../widgets/terminal_toolbar.dart';
 import '../services/terminal_manager.dart';
 import '../services/native_bridge.dart';
@@ -420,8 +422,17 @@ class _TerminalScreenState extends State<TerminalScreen>
         rect,
         Offset.zero & MediaQuery.of(buttonContext).size,
       ),
-      items: const <PopupMenuEntry<String>>[
+      items: <PopupMenuEntry<String>>[
         PopupMenuItem<String>(
+          value: 'close',
+          enabled: _manager.sessions.length > 1,
+          child: const ListTile(
+            dense: true,
+            leading: Icon(Icons.close, color: Color(0xFFEF4444)),
+            title: Text('Close session'),
+          ),
+        ),
+        const PopupMenuItem<String>(
           value: 'keyboard',
           child: ListTile(
             dense: true,
@@ -429,7 +440,7 @@ class _TerminalScreenState extends State<TerminalScreen>
             title: Text('Show keyboard'),
           ),
         ),
-        PopupMenuItem<String>(
+        const PopupMenuItem<String>(
           value: 'open',
           child: ListTile(
             dense: true,
@@ -448,56 +459,117 @@ class _TerminalScreenState extends State<TerminalScreen>
         _showKeyboard();
       case 'open':
         _openSelection();
+      case 'close':
+        _closeActiveSession();
     }
   }
 
   Widget _buildSessionTabs() {
-    return Container(
-      height: 14,
-      color: const Color(0xFF11181F),
-      padding: const EdgeInsets.symmetric(horizontal: 7),
-      child: Row(
-        children: [
-          for (final session in _manager.sessions)
-            Expanded(
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => _manager.selectSession(session.id),
-                onLongPress: () {
-                  if (_manager.sessions.length > 1) {
-                    _manager.closeSession(session.id);
-                  }
-                },
-                child: Center(
-                  child: Container(
-                    height: 3,
-                    margin: const EdgeInsets.symmetric(horizontal: 2),
-                    decoration: BoxDecoration(
-                      color: session.id == _active.id
-                          ? const Color(0xFFEF4444)
-                          : const Color(0xFF475569),
-                      borderRadius: BorderRadius.circular(3),
-                    ),
-                  ),
+    final sessions = _manager.sessions;
+    return SizedBox(
+      height: 38,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        child: Row(
+          children: [
+            for (var i = 0; i < sessions.length; i++)
+              Expanded(child: _buildTab(i, sessions[i])),
+            SizedBox(
+              width: 38,
+              height: 38,
+              child: IconButton(
+                tooltip: 'New session',
+                padding: EdgeInsets.zero,
+                onPressed: () => _manager.createSession(),
+                icon: const Icon(
+                  Icons.add,
+                  size: 22,
+                  color: Color(0xFF94A3B8),
                 ),
               ),
             ),
-          SizedBox(
-            width: 25,
-            height: 14,
-            child: IconButton(
-              tooltip: 'New session',
-              padding: EdgeInsets.zero,
-              constraints: const BoxConstraints(),
-              onPressed: () => _manager.createSession(),
-              icon: const Icon(
-                Icons.add,
-                size: 17,
-                color: Color(0xFF38BDF8),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTab(int index, TerminalSession session) {
+    final active = session.id == _active.id;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => _manager.selectSession(session.id),
+      onLongPress: () {
+        if (_manager.sessions.length > 1) {
+          _manager.closeSession(session.id);
+        }
+      },
+      child: Column(
+        children: [
+          Expanded(
+            child: Center(
+              child: Text(
+                '${index + 1}',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: active
+                      ? AppColors.brandOrange
+                      : const Color(0xFF94A3B8),
+                ),
               ),
             ),
           ),
+          Container(
+            height: active ? 4 : 2,
+            margin: const EdgeInsets.symmetric(horizontal: 6),
+            decoration: BoxDecoration(
+              gradient: active
+                  ? const LinearGradient(
+                      colors: [AppColors.brandAmber, AppColors.brandOrange],
+                    )
+                  : null,
+              color: active ? null : const Color(0xFF2A3342),
+              borderRadius: BorderRadius.circular(3),
+            ),
+          ),
         ],
+      ),
+    );
+  }
+
+  /// Round dark action button used in the header (same look as the PayNux
+  /// terminal app).
+  Widget _circleAction({
+    required IconData icon,
+    required String tooltip,
+    required VoidCallback? onPressed,
+    required double size,
+    required double iconSize,
+    Color iconColor = const Color(0xFFE2E8F0),
+    Color background = const Color(0xFF2A303B),
+  }) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 4),
+      child: Tooltip(
+        message: tooltip,
+        child: Material(
+          color: background,
+          shape: const CircleBorder(),
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: onPressed,
+            child: SizedBox(
+              width: size,
+              height: size,
+              child: Icon(
+                icon,
+                size: iconSize,
+                color: onPressed == null ? Colors.white24 : iconColor,
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -506,154 +578,98 @@ class _TerminalScreenState extends State<TerminalScreen>
   Widget build(BuildContext context) {
     final screenWidth = MediaQuery.of(context).size.width;
     final header = TerminalHeaderMetrics.of(screenWidth);
-    final isNarrow = header.isNarrow;
-    final actionWidth = header.actionWidth;
-    final actionIconSize = header.actionIconSize;
-    final badgeSize = header.badgeSize;
-    final launcherSize = header.launcherSize;
+    final circle = header.isNarrow ? 30.0 : 34.0;
+    final iconSize = header.actionIconSize;
     final leadingWidth = header.leadingWidth;
-    final showStatus = header.showStatus;
 
-    return Scaffold(
-      backgroundColor: const Color(0xFF0B0F14),
+    return PayNuxBackground(
+      child: Scaffold(
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF11181F),
+        backgroundColor: Colors.transparent,
         foregroundColor: Colors.white,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         toolbarHeight: 56,
-        titleSpacing: isNarrow ? 2 : 4,
-        title: Row(
-          children: [
-            Container(
-              width: badgeSize,
-              height: badgeSize,
-              decoration: BoxDecoration(
-                color: const Color(0xFF151B23),
-                borderRadius: BorderRadius.circular(isNarrow ? 10 : 12),
-              ),
-              child: Image.asset(
-                'assets/paynux_launcher.png',
-                width: launcherSize,
-                height: launcherSize,
-                fit: BoxFit.contain,
-              ),
-            ),
-            SizedBox(width: isNarrow ? 4 : 8),
-            Expanded(
-              child: showStatus
-                  ? Row(
-                      children: [
-                        Container(
-                          width: 6,
-                          height: 6,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: _manager.isRunning
-                                ? const Color(0xFF4ADE80)
-                                : const Color(0xFFF59E0B),
-                          ),
-                        ),
-                        const SizedBox(width: 5),
-                        Flexible(
-                          child: Text(
-                            _manager.isRunning
-                                ? 'UBUNTU  •  CONNECTED'
-                                : 'UBUNTU  •  STARTING',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 9,
-                              letterSpacing: 0.8,
-                              color: Color(0xFF94A3B8),
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                      ],
-                    )
-                  : const SizedBox.shrink(),
-            ),
-          ],
-        ),
+        titleSpacing: 0,
+        leadingWidth: leadingWidth,
+        automaticallyImplyLeading: false,
+        bottom: const PayNuxAppBarLine(),
         leading: SizedBox(
           width: leadingWidth,
           child: IconButton(
             constraints: BoxConstraints.tightFor(width: leadingWidth, height: 40),
             padding: EdgeInsets.zero,
-            icon: Icon(Icons.arrow_back, size: actionIconSize),
+            icon: Icon(Icons.arrow_back, size: iconSize + 2),
             onPressed: () => Navigator.of(context).pop(),
           ),
         ),
-        automaticallyImplyLeading: false,
-        actions: [
-          IconButton(
-            visualDensity: VisualDensity.compact,
-            constraints: BoxConstraints.tightFor(width: actionWidth, height: 40),
-            padding: EdgeInsets.zero,
-            icon: Icon(Icons.copy_all_rounded, size: actionIconSize, color: const Color(0xFFE2E8F0)),
-            tooltip: 'Copy all terminal log',
-            onPressed: _copyAll,
-          ),
-          IconButton(
-            visualDensity: VisualDensity.compact,
-            constraints: BoxConstraints.tightFor(width: actionWidth, height: 40),
-            padding: EdgeInsets.zero,
-            icon: Icon(Icons.content_paste, size: actionIconSize, color: const Color(0xFF38BDF8)),
-            tooltip: 'Paste',
-            onPressed: _paste,
-          ),
-          IconButton(
-            visualDensity: VisualDensity.compact,
-            constraints: BoxConstraints.tightFor(width: actionWidth, height: 40),
-            padding: EdgeInsets.zero,
-            icon: Icon(Icons.delete_sweep_outlined, size: actionIconSize, color: const Color(0xFFFB7185)),
-            tooltip: 'Clear terminal',
-            onPressed: () => _manager.clearTerminal(),
-          ),
-          IconButton(
-            visualDensity: VisualDensity.compact,
-            constraints: BoxConstraints.tightFor(width: actionWidth, height: 40),
-            padding: EdgeInsets.zero,
-            icon: Icon(Icons.add, size: actionIconSize, color: const Color(0xFF4ADE80)),
-            tooltip: 'New session',
-            onPressed: () => _manager.createSession(),
-          ),
-          IconButton(
-            visualDensity: VisualDensity.compact,
-            constraints: BoxConstraints.tightFor(width: actionWidth, height: 40),
-            padding: EdgeInsets.zero,
-            icon: Icon(Icons.keyboard_return, size: actionIconSize, color: const Color(0xFF4ADE80)),
-            tooltip: 'Send Enter',
-            onPressed: _sendEnter,
-          ),
-          IconButton(
-            visualDensity: VisualDensity.compact,
-            constraints: BoxConstraints.tightFor(width: actionWidth, height: 40),
-            padding: EdgeInsets.zero,
-            icon: Icon(Icons.close, size: actionIconSize, color: const Color(0xFFEF4444)),
-            tooltip: 'Close session',
-            onPressed: _manager.sessions.length > 1 ? _closeActiveSession : null,
-          ),
-          Builder(
-            builder: (buttonContext) => SizedBox(
-              width: actionWidth,
-              height: 40,
-              child: IconButton(
-                visualDensity: VisualDensity.compact,
-                constraints: BoxConstraints.tightFor(width: actionWidth, height: 40),
-                padding: EdgeInsets.zero,
-                icon: Icon(
-                  Icons.more_vert,
-                  size: actionIconSize,
-                  color: const Color(0xFFCBD5E1),
-                ),
-                tooltip: 'More terminal actions',
-                onPressed: () => _showOverflowMenu(buttonContext),
+        title: Row(
+          children: [
+            const Flexible(child: PayNuxAppBarTitle('Ubuntu')),
+            const SizedBox(width: 6),
+            Container(
+              width: 7,
+              height: 7,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: _manager.isRunning
+                    ? const Color(0xFF4ADE80)
+                    : const Color(0xFFF59E0B),
               ),
             ),
+          ],
+        ),
+        actions: [
+          _circleAction(
+            icon: Icons.copy_all_rounded,
+            tooltip: 'Copy all terminal log',
+            onPressed: _copyAll,
+            size: circle,
+            iconSize: iconSize,
           ),
-          const SizedBox(width: 4),
+          _circleAction(
+            icon: Icons.content_paste,
+            tooltip: 'Paste',
+            onPressed: _paste,
+            size: circle,
+            iconSize: iconSize,
+          ),
+          _circleAction(
+            icon: Icons.delete_rounded,
+            tooltip: 'Clear terminal',
+            onPressed: () => _manager.clearTerminal(),
+            size: circle,
+            iconSize: iconSize,
+            iconColor: const Color(0xFFEF4444),
+            background: const Color(0xFF3A1519),
+          ),
+          _circleAction(
+            icon: Icons.keyboard_return,
+            tooltip: 'Send Enter',
+            onPressed: _sendEnter,
+            size: circle,
+            iconSize: iconSize,
+          ),
+          _circleAction(
+            icon: Icons.keyboard_alt_outlined,
+            tooltip: 'Show keyboard',
+            onPressed: _showKeyboard,
+            size: circle,
+            iconSize: iconSize,
+            iconColor: AppColors.brandOrange,
+            background: const Color(0xFF3A200F),
+          ),
+          Builder(
+            builder: (buttonContext) => _circleAction(
+              icon: Icons.more_vert,
+              tooltip: 'More terminal actions',
+              onPressed: () => _showOverflowMenu(buttonContext),
+              size: circle,
+              iconSize: iconSize,
+            ),
+          ),
+          const SizedBox(width: 8),
         ],
       ),
       body: Column(
@@ -708,7 +724,6 @@ class _TerminalScreenState extends State<TerminalScreen>
           else ...[
             Expanded(
               child: Container(
-                color: const Color(0xFF0B0F14),
                 padding: const EdgeInsets.fromLTRB(7, 5, 7, 3),
                 child: Listener(
                   behavior: HitTestBehavior.translucent,
@@ -724,6 +739,7 @@ class _TerminalScreenState extends State<TerminalScreen>
                     autofocus: true,
                     keyboardType: TextInputType.multiline,
                     theme: _terminalTheme,
+                    backgroundOpacity: 0,
                     textStyle: const TerminalStyle(
                       fontSize: 13.5,
                       height: 1.2,
@@ -744,6 +760,6 @@ class _TerminalScreenState extends State<TerminalScreen>
           ],
         ],
       ),
-    );
+    ));
   }
 }

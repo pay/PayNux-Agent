@@ -91,19 +91,7 @@ class _TerminalToolbarState extends State<TerminalToolbar> {
     bool active = false,
     double width = 40,
   }) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-
-    final keyColor = switch (label) {
-      'ESC' => const Color(0xFFF59E0B),
-      'CTRL' => const Color(0xFFEF4444),
-      'ALT' => const Color(0xFFA78BFA),
-      'TAB' => const Color(0xFF38BDF8),
-      'ENTER' => const Color(0xFF4ADE80),
-      '^C' || '^D' => const Color(0xFFFB7185),
-      '↑' || '↓' || '←' || '→' => const Color(0xFF38BDF8),
-      'HOME' || 'END' || 'PGUP' || 'PGDN' => const Color(0xFFA78BFA),
-      _ => const Color(0xFF94A3B8),
-    };
+    const keyColor = AppColors.brandOrange;
 
     return SizedBox(
       width: width,
@@ -111,25 +99,19 @@ class _TerminalToolbarState extends State<TerminalToolbar> {
       child: Material(
         color: active
             ? keyColor.withValues(alpha: 0.24)
-            : dark
-                ? const Color(0xFF202938)
-                : const Color(0xFFF1F5F9),
-        borderRadius: BorderRadius.circular(8),
+            : const Color(0xFF1F2530),
+        borderRadius: BorderRadius.circular(10),
         child: InkWell(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(10),
           onTap: onTap ?? () => _send(data ?? label),
           child: Center(
             child: Text(
               label,
               style: TextStyle(
-                color: active
-                    ? keyColor
-                    : dark
-                        ? keyColor
-                        : const Color(0xFF334155),
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                fontFamily: 'monospace',
+                color: active ? keyColor : const Color(0xFFE2E8F0),
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                fontFamily: 'DejaVuSansMono',
               ),
             ),
           ),
@@ -174,11 +156,7 @@ class _TerminalToolbarState extends State<TerminalToolbar> {
       height: 4,
       margin: const EdgeInsets.symmetric(horizontal: 3),
       decoration: BoxDecoration(
-        color: selected
-            ? const Color(0xFF38BDF8)
-            : Theme.of(context).brightness == Brightness.dark
-                ? Colors.white30
-                : Colors.black26,
+        color: selected ? AppColors.brandOrange : Colors.white30,
         borderRadius: BorderRadius.circular(8),
       ),
     );
@@ -186,8 +164,6 @@ class _TerminalToolbarState extends State<TerminalToolbar> {
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-
     final navRow1 = [
       _key('ESC', data: '\x1b', width: double.infinity),
       _key('TAB', data: '\t', width: double.infinity),
@@ -224,14 +200,12 @@ class _TerminalToolbarState extends State<TerminalToolbar> {
 
     return Container(
       width: double.infinity,
+      margin: const EdgeInsets.fromLTRB(4, 4, 4, 2),
       padding: const EdgeInsets.fromLTRB(6, 5, 6, 5),
       decoration: BoxDecoration(
-        color: dark ? AppColors.darkBg : const Color(0xFFE0E0E0),
-        border: Border(
-          top: BorderSide(
-            color: dark ? AppColors.darkBorder : Colors.black12,
-          ),
-        ),
+        color: const Color(0xCC0B0F14),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0x66FF7A00)),
       ),
       child: SafeArea(
         top: false,
