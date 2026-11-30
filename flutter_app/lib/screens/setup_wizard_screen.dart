@@ -95,8 +95,8 @@ class _Body extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text.rich(
-                        TextSpan(
-                          children: const [
+                        const TextSpan(
+                          children: [
                             TextSpan(text: 'Setup '),
                             TextSpan(
                               text: 'Hermes',
@@ -244,9 +244,9 @@ class _Body extends StatelessWidget {
                     ],
                   ),
                 ),
-                Text.rich(
+                const Text.rich(
                   TextSpan(
-                    children: const [
+                    children: [
                       TextSpan(text: 'Powered by '),
                       TextSpan(
                         text: 'PayNux',
@@ -257,7 +257,7 @@ class _Body extends StatelessWidget {
                       ),
                     ],
                   ),
-                  style: const TextStyle(fontSize: 11, color: Color(0xFFB8C0CC)),
+                  style: TextStyle(fontSize: 11, color: Color(0xFFB8C0CC)),
                 ),
               ],
             ),

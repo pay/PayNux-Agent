@@ -3,6 +3,7 @@ import '../widgets/paynux_brand.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../app.dart';
+import '../constants.dart';
 import '../providers/gateway_provider.dart';
 import '../services/native_bridge.dart';
 
@@ -112,7 +113,7 @@ class _LogsScreenState extends State<LogsScreen> {
         foregroundColor: Colors.white,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
-        title: const PayNuxAppBarTitle('Gateway Logs'),
+        title: const PayNuxAppBarTitle('Logs'),
         bottom: const PayNuxAppBarLine(),
         actions: [
           IconButton(
@@ -228,7 +229,9 @@ class _LogsScreenState extends State<LogsScreen> {
       itemCount: visible.length,
       itemBuilder: (context, index) {
         final entry = visible[index];
-        final line = entry.value;
+        final line = entry.value
+            .replaceAll(AppConstants.ansiEscape, '')
+            .replaceAll(RegExp(r'[\x00-\x08\x0B\x0C\x0E-\x1F]'), '');
         final isSelected = _selected.contains(entry.key);
         final isError = line.toLowerCase().contains('error');
         final isWarn = line.toLowerCase().contains('warn');

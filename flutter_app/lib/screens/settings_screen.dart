@@ -7,6 +7,7 @@ import '../app.dart';
 import '../constants.dart';
 import '../services/native_bridge.dart';
 import '../services/preferences_service.dart';
+import '../widgets/paynux_brand.dart';
 import 'setup_wizard_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -80,149 +81,311 @@ class _SettingsScreenState extends State<SettingsScreen>
     }
   }
 
+  static const Color _muted = Color(0xFFB8C0CC);
+
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Scaffold(
-      appBar: AppBar(title: const Text('Settings'), centerTitle: false),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : ListView(
-              children: [
-                _sectionHeader(theme, 'GENERAL'),
-                SwitchListTile(
-                  title: const Text('Auto-start gateway'),
-                  subtitle: const Text('Start the gateway when the app opens'),
-                  value: _autoStart,
-                  onChanged: (value) {
-                    setState(() => _autoStart = value);
-                    _prefs.autoStartGateway = value;
-                  },
-                ),
-                ListTile(
-                  title: const Text('Battery Optimization'),
-                  subtitle: Text(_batteryOptimized
-                      ? 'Optimized (may kill background sessions)'
-                      : 'Unrestricted (recommended)'),
-                  leading: const Icon(Icons.battery_alert),
-                  trailing: _batteryOptimized
-                      ? const Icon(Icons.warning, color: AppColors.statusAmber)
-                      : const Icon(Icons.check_circle, color: AppColors.statusGreen),
-                  onTap: () async {
-                    await NativeBridge.requestBatteryOptimization();
-                    final optimized = await NativeBridge.isBatteryOptimized();
-                    setState(() => _batteryOptimized = optimized);
-                  },
-                ),
-                ListTile(
-                  title: const Text('Setup Storage'),
-                  subtitle: Text(_storageGranted
-                      ? 'Granted — proot can access shared storage.'
-                      : 'Not granted — tap to enable shared storage access.'),
-                  leading: const Icon(Icons.sd_storage),
-                  trailing: _storageGranted
-                      ? const Icon(Icons.check_circle, color: AppColors.statusGreen)
-                      : const Icon(Icons.warning_amber, color: AppColors.statusAmber),
-                  onTap: () async {
-                    await NativeBridge.requestStoragePermission();
-                    final granted = await NativeBridge.hasStoragePermission();
-                    setState(() => _storageGranted = granted);
-                  },
-                ),
-                const Divider(),
-                _sectionHeader(theme, 'SYSTEM INFO'),
-                ListTile(
-                  title: const Text('Architecture'),
-                  subtitle: Text(_arch),
-                  leading: const Icon(Icons.memory),
-                ),
-                ListTile(
-                  title: const Text('PRoot path'),
-                  subtitle: Text(_prootPath),
-                  leading: const Icon(Icons.folder),
-                ),
-                ListTile(
-                  title: const Text('Rootfs'),
-                  subtitle: Text(_status['rootfsExists'] == true
-                      ? 'Installed'
-                      : 'Not installed'),
-                  leading: const Icon(Icons.storage),
-                ),
-                ListTile(
-                  title: const Text('Python'),
-                  subtitle: const Text('Managed by Hermes (uv)'),
-                  leading: const Icon(Icons.code),
-                ),
-                ListTile(
-                  title: const Text('Hermes Engine'),
-                  subtitle: Text(_status['hermesInstalled'] == true
-                      ? 'Installed'
-                      : 'Not installed'),
-                  leading: const Icon(Icons.cloud),
-                ),
-                const Divider(),
-                _sectionHeader(theme, 'MAINTENANCE'),
-                ListTile(
-                  title: const Text('Export Snapshot'),
-                  subtitle: const Text('Backup config to Downloads'),
-                  leading: const Icon(Icons.upload_file),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: _exportSnapshot,
-                ),
-                ListTile(
-                  title: const Text('Import Snapshot'),
-                  subtitle: const Text('Restore config from backup'),
-                  leading: const Icon(Icons.download),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: _importSnapshot,
-                ),
-                ListTile(
-                  title: const Text('Re-run setup'),
-                  subtitle: const Text('Reinstall or repair the environment'),
-                  leading: const Icon(Icons.build),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.of(context).pushReplacement(
-                    MaterialPageRoute(
-                      builder: (_) => const SetupWizardScreen(),
+    return PayNuxBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(
+          backgroundColor: Colors.transparent,
+          foregroundColor: Colors.white,
+          surfaceTintColor: Colors.transparent,
+          elevation: 0,
+          title: const PayNuxAppBarTitle('Settings'),
+          bottom: const PayNuxAppBarLine(),
+        ),
+        body: _loading
+            ? const Center(child: CircularProgressIndicator())
+            : ListView(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+                children: [
+                  _section('GENERAL', [
+                    _row(
+                      icon: Icons.play_circle_outline,
+                      title: 'Auto-start gateway',
+                      subtitle: 'Start the gateway when the app opens',
+                      trailing: Switch(
+                        value: _autoStart,
+                        activeTrackColor: AppColors.brandOrange,
+                        onChanged: _setAutoStart,
+                      ),
+                      onTap: () => _setAutoStart(!_autoStart),
+                    ),
+                    _row(
+                      icon: Icons.battery_alert,
+                      title: 'Battery optimization',
+                      subtitle: _batteryOptimized
+                          ? 'Optimized (may kill background sessions)'
+                          : 'Unrestricted (recommended)',
+                      trailing: _statusIcon(!_batteryOptimized),
+                      onTap: () async {
+                        await NativeBridge.requestBatteryOptimization();
+                        final optimized =
+                            await NativeBridge.isBatteryOptimized();
+                        setState(() => _batteryOptimized = optimized);
+                      },
+                    ),
+                    _row(
+                      icon: Icons.sd_storage,
+                      title: 'Shared storage',
+                      subtitle: _storageGranted
+                          ? 'Granted'
+                          : 'Not granted, tap to enable',
+                      trailing: _statusIcon(_storageGranted),
+                      onTap: () async {
+                        await NativeBridge.requestStoragePermission();
+                        final granted =
+                            await NativeBridge.hasStoragePermission();
+                        setState(() => _storageGranted = granted);
+                      },
+                    ),
+                  ]),
+                  _section('SYSTEM', [
+                    _infoRow('Architecture', _arch),
+                    _infoRow('PRoot', _prootPath, small: true),
+                    _infoRow(
+                      'Rootfs',
+                      _status['rootfsExists'] == true
+                          ? 'Installed'
+                          : 'Not installed',
+                      valueColor: _status['rootfsExists'] == true
+                          ? AppColors.statusGreen
+                          : AppColors.statusAmber,
+                    ),
+                    _infoRow('Python', 'Managed by Hermes (uv)'),
+                    _infoRow(
+                      'Hermes Engine',
+                      _status['hermesInstalled'] == true
+                          ? 'Installed'
+                          : 'Not installed',
+                      valueColor: _status['hermesInstalled'] == true
+                          ? AppColors.statusGreen
+                          : AppColors.statusAmber,
+                    ),
+                  ]),
+                  _section('MAINTENANCE', [
+                    _row(
+                      icon: Icons.upload_file,
+                      title: 'Export snapshot',
+                      subtitle: 'Backup config to Downloads',
+                      trailing: _chevron,
+                      onTap: _exportSnapshot,
+                    ),
+                    _row(
+                      icon: Icons.download,
+                      title: 'Import snapshot',
+                      subtitle: 'Restore config from backup',
+                      trailing: _chevron,
+                      onTap: _importSnapshot,
+                    ),
+                    _row(
+                      icon: Icons.build,
+                      title: 'Re-run setup',
+                      subtitle: 'Reinstall or repair the environment',
+                      trailing: _chevron,
+                      onTap: () => Navigator.of(context).pushReplacement(
+                        MaterialPageRoute(
+                          builder: (_) => const SetupWizardScreen(),
+                        ),
+                      ),
+                    ),
+                  ]),
+                  _section('ABOUT', [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(14, 10, 6, 10),
+                      child: Row(
+                        children: [
+                          Image.asset(
+                            'assets/paynux_logo.png',
+                            width: 32,
+                            height: 32,
+                          ),
+                          const SizedBox(width: 12),
+                          const Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'PayNux Agent',
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w600,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                                SizedBox(height: 2),
+                                Text(
+                                  'v${AppConstants.version} • Powered by Hermes • ${AppConstants.license}',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: _muted,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: 'GitHub (${AppConstants.githubUrl})',
+                            icon: const Icon(Icons.code, size: 20),
+                            color: Colors.white70,
+                            onPressed: () => launchUrl(
+                              Uri.parse(AppConstants.githubUrl),
+                              mode: LaunchMode.externalApplication,
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: 'Contact (${AppConstants.authorEmail})',
+                            icon: const Icon(Icons.email_outlined, size: 20),
+                            color: Colors.white70,
+                            onPressed: () => launchUrl(
+                              Uri.parse('mailto:${AppConstants.authorEmail}'),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ]),
+                ],
+              ),
+      ),
+    );
+  }
+
+  void _setAutoStart(bool value) {
+    setState(() => _autoStart = value);
+    _prefs.autoStartGateway = value;
+  }
+
+  static const Widget _chevron =
+      Icon(Icons.chevron_right, size: 20, color: _muted);
+
+  Widget _statusIcon(bool ok) => Icon(
+        ok ? Icons.check_circle : Icons.warning_amber_rounded,
+        size: 22,
+        color: ok ? AppColors.statusGreen : AppColors.statusAmber,
+      );
+
+  /// Section label + one compact card with thin dividers between rows.
+  Widget _section(String title, List<Widget> rows) {
+    final children = <Widget>[];
+    for (var i = 0; i < rows.length; i++) {
+      if (i > 0) {
+        children.add(
+          const Divider(height: 1, thickness: 1, color: Color(0x1FFFFFFF)),
+        );
+      }
+      children.add(rows[i]);
+    }
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 0, 4, 6),
+            child: Text(
+              title,
+              style: const TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 1.2,
+                color: _muted,
+              ),
+            ),
+          ),
+          PayNuxGlassCard(
+            padding: EdgeInsets.zero,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(15),
+              child: Material(
+                color: Colors.transparent,
+                child: Column(children: children),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _row({
+    required IconData icon,
+    required String title,
+    String? subtitle,
+    Widget? trailing,
+    VoidCallback? onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        child: Row(
+          children: [
+            Icon(icon, size: 20, color: AppColors.brandOrange),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.white,
                     ),
                   ),
-                ),
-                const Divider(),
-                _sectionHeader(theme, 'ABOUT'),
-                const ListTile(
-                  title: Text('PayNux Agent'),
-                  subtitle: Text(
-                    'PayNux Agent • Powered by Hermes\nVersion ${AppConstants.version}',
-                  ),
-                  leading: Icon(Icons.info_outline),
-                  isThreeLine: true,
-                ),
-                ListTile(
-                  title: const Text('GitHub'),
-                  subtitle: const Text('pay/PayNux-Agent'),
-                  leading: const Icon(Icons.code),
-                  trailing: const Icon(Icons.open_in_new, size: 18),
-                  onTap: () => launchUrl(
-                    Uri.parse(AppConstants.githubUrl),
-                    mode: LaunchMode.externalApplication,
-                  ),
-                ),
-                ListTile(
-                  title: const Text('Contact'),
-                  subtitle: const Text(AppConstants.authorEmail),
-                  leading: const Icon(Icons.email),
-                  trailing: const Icon(Icons.open_in_new, size: 18),
-                  onTap: () => launchUrl(
-                    Uri.parse('mailto:${AppConstants.authorEmail}'),
-                  ),
-                ),
-                const ListTile(
-                  title: Text('License'),
-                  subtitle: Text(AppConstants.license),
-                  leading: Icon(Icons.description),
-                ),
-              ],
+                  if (subtitle != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Text(
+                        subtitle,
+                        style: const TextStyle(fontSize: 12, color: _muted),
+                      ),
+                    ),
+                ],
+              ),
             ),
+            if (trailing != null) trailing,
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _infoRow(
+    String label,
+    String value, {
+    Color valueColor = Colors.white,
+    bool small = false,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 104,
+            child: Text(
+              label,
+              style: const TextStyle(fontSize: 13, color: _muted),
+            ),
+          ),
+          Expanded(
+            child: Text(
+              value.isEmpty ? '-' : value,
+              textAlign: TextAlign.right,
+              style: TextStyle(
+                fontFamily: 'DejaVuSansMono',
+                fontSize: small ? 10.5 : 12,
+                color: valueColor,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -294,19 +457,5 @@ class _SettingsScreenState extends State<SettingsScreen>
         SnackBar(content: Text('Import failed: $e')),
       );
     }
-  }
-
-  Widget _sectionHeader(ThemeData theme, String title) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-      child: Text(
-        title,
-        style: theme.textTheme.labelSmall?.copyWith(
-          color: theme.colorScheme.onSurfaceVariant,
-          fontWeight: FontWeight.w600,
-          letterSpacing: 1.2,
-        ),
-      ),
-    );
   }
 }

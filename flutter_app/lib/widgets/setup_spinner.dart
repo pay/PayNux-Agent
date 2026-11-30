@@ -101,7 +101,7 @@ class _RingPainter extends CustomPainter {
     canvas.rotate(t * 2 * math.pi);
     canvas.translate(-center.dx, -center.dy);
 
-    final step = 2 * math.pi / _segments;
+    const step = 2 * math.pi / _segments;
     for (var i = 0; i < _segments; i++) {
       final f = i / (_segments - 1);
       final paint = Paint()
