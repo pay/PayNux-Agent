@@ -96,10 +96,10 @@ class HermesAgentApp extends StatelessWidget {
       ),
       cardTheme: CardThemeData(
         elevation: 0,
-        color: AppColors.darkSurface,
+        color: AppColors.panelBg,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-          side: const BorderSide(color: AppColors.darkBorder),
+          borderRadius: BorderRadius.circular(16),
+          side: const BorderSide(color: Color(0x4DFF7A00)),
         ),
         margin: const EdgeInsets.symmetric(vertical: 4),
       ),
@@ -108,9 +108,9 @@ class HermesAgentApp extends StatelessWidget {
           backgroundColor: AppColors.accent,
           foregroundColor: Colors.white,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(12),
           ),
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
@@ -118,9 +118,9 @@ class HermesAgentApp extends StatelessWidget {
           foregroundColor: Colors.white70,
           side: const BorderSide(color: AppColors.darkBorder),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(12),
           ),
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
@@ -165,10 +165,10 @@ class HermesAgentApp extends StatelessWidget {
         space: 1,
       ),
       dialogTheme: DialogThemeData(
-        backgroundColor: AppColors.darkSurface,
+        backgroundColor: AppColors.panelBg,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(color: AppColors.darkBorder),
+          side: const BorderSide(color: Color(0x4DFF7A00)),
         ),
       ),
       snackBarTheme: SnackBarThemeData(

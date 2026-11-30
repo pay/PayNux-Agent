@@ -206,7 +206,15 @@ class _LogsScreenState extends State<LogsScreen> {
       });
     }
 
-    return ListView.builder(
+    return Container(
+      margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: AppColors.terminalBg,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0x8CFF7A00)),
+      ),
+      child: ListView.builder(
       controller: _scrollController,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       itemCount: visible.length,
@@ -226,13 +234,13 @@ class _LogsScreenState extends State<LogsScreen> {
                 child: SelectableText(
                   line,
                   style: TextStyle(
-                    fontFamily: 'monospace',
+                    fontFamily: 'DejaVuSansMono',
                     fontSize: 12,
                     color: isError
                         ? theme.colorScheme.error
                         : isWarn
                             ? AppColors.statusAmber
-                            : theme.colorScheme.onSurface,
+                            : const Color(0xFFE5E7EB),
                   ),
                 ),
               ),
@@ -261,6 +269,6 @@ class _LogsScreenState extends State<LogsScreen> {
           ),
         );
       },
-    );
+    ));
   }
 }

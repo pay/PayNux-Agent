@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../app.dart';
 import '../models/setup_log.dart';
 import '../providers/setup_provider.dart';
+import '../widgets/paynux_brand.dart';
 import '../widgets/setup_spinner.dart';
 import '../widgets/setup_terminal_panel.dart';
 import 'dashboard_screen.dart';
@@ -15,14 +16,7 @@ class SetupWizardScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.darkBg,
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: RadialGradient(
-            center: Alignment(1.0, -1.0),
-            radius: 1.3,
-            colors: [Color(0xFF3A0F0A), AppColors.darkBg],
-          ),
-        ),
+      body: PayNuxBackground(
         child: SafeArea(
           child: Consumer<SetupProvider>(
             builder: (context, provider, _) => _Body(provider: provider),
@@ -87,10 +81,10 @@ class _Body extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
       child: Column(
         children: [
-          const _BrandHeader(),
+          const PayNuxWordmark(),
           const SizedBox(height: 12),
           // Setup Hermes header card
-          _GlassCard(
+          PayNuxGlassCard(
             child: Row(
               children: [
                 const Icon(Icons.settings_suggest_rounded,
@@ -129,7 +123,7 @@ class _Body extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           // Status card: spinner + LIVE + progress
-          _GlassCard(
+          PayNuxGlassCard(
             glow: running,
             child: Column(
               children: [
@@ -193,12 +187,14 @@ class _Body extends StatelessWidget {
                     Expanded(child: _ProgressBar(value: overall, running: running)),
                     const SizedBox(width: 10),
                     SizedBox(
-                      width: 44,
+                      width: 60,
                       child: Text(
                         overall == null
                             ? (running ? '…' : '0%')
                             : '${(overall * 100).floor()}%',
                         textAlign: TextAlign.right,
+                        maxLines: 1,
+                        softWrap: false,
                         style: GoogleFonts.inter(
                           fontSize: 16,
                           fontWeight: FontWeight.w800,
@@ -220,7 +216,7 @@ class _Body extends StatelessWidget {
           ],
           const SizedBox(height: 10),
           // Current stage
-          _GlassCard(
+          PayNuxGlassCard(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             child: Row(
               children: [
@@ -270,90 +266,6 @@ class _Body extends StatelessWidget {
           _Actions(provider: provider),
         ],
       ),
-    );
-  }
-}
-
-class _BrandHeader extends StatelessWidget {
-  const _BrandHeader();
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Image.asset('assets/paynux_logo.png', width: 52, height: 52),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text.rich(
-                TextSpan(
-                  children: const [
-                    TextSpan(text: 'Pay'),
-                    TextSpan(
-                      text: 'Nux',
-                      style: TextStyle(color: AppColors.brandOrange),
-                    ),
-                    TextSpan(
-                      text: ' Agent',
-                      style: TextStyle(fontSize: 18),
-                    ),
-                  ],
-                ),
-                style: GoogleFonts.inter(
-                  fontSize: 28,
-                  fontWeight: FontWeight.w900,
-                  fontStyle: FontStyle.italic,
-                  color: Colors.white,
-                  height: 1.0,
-                ),
-              ),
-              const SizedBox(height: 3),
-              const Text(
-                'Smart Agent • Always Online',
-                style: TextStyle(fontSize: 12, color: Color(0xFFB8C0CC)),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _GlassCard extends StatelessWidget {
-  final Widget child;
-  final bool glow;
-  final EdgeInsets padding;
-
-  const _GlassCard({
-    required this.child,
-    this.glow = false,
-    this.padding = const EdgeInsets.all(14),
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: padding,
-      decoration: BoxDecoration(
-        color: AppColors.panelBg.withValues(alpha: 0.9),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: AppColors.brandOrange.withValues(alpha: glow ? 0.8 : 0.35),
-        ),
-        boxShadow: glow
-            ? [
-                BoxShadow(
-                  color: AppColors.brandRed.withValues(alpha: 0.25),
-                  blurRadius: 18,
-                ),
-              ]
-            : null,
-      ),
-      child: child,
     );
   }
 }

@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../app.dart';
 import '../providers/gateway_provider.dart';
+import '../widgets/paynux_brand.dart';
 import '../widgets/gateway_controls.dart';
 import '../widgets/status_card.dart';
 import 'configure_screen.dart';
@@ -13,48 +15,25 @@ import 'settings_screen.dart';
 class DashboardScreen extends StatelessWidget {
   const DashboardScreen({super.key});
 
-  static const Color _background = Color(0xFF0A0D12);
-  static const Color _surface = Color(0xFF151A22);
-  static const Color _elevated = Color(0xFF202630);
-  static const Color _border = Color(0xFF303946);
-  static const Color _orange = Color(0xFFFF5722);
-  static const Color _red = Color(0xFFFF3D00);
-  static const Color _muted = Color(0xFF9AA5B4);
+  static const Color _surface = AppColors.panelBg;
+  static const Color _elevated = Color(0xFF1B212B);
+  static const Color _border = Color(0x4DFF7A00);
+  static const Color _orange = AppColors.brandOrange;
+  static const Color _red = AppColors.brandRed;
+  static const Color _muted = Color(0xFFB8C0CC);
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: _background,
+    return PayNuxBackground(
+      child: Scaffold(
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
-        backgroundColor: _background,
+        backgroundColor: Colors.transparent,
         foregroundColor: Colors.white,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         titleSpacing: 20,
-        title: const Row(
-          children: [
-            Icon(Icons.bolt_rounded, color: _orange, size: 24),
-            SizedBox(width: 9),
-            Text(
-              'PayNux',
-              style: TextStyle(
-                fontSize: 19,
-                fontWeight: FontWeight.w800,
-                letterSpacing: -0.5,
-              ),
-            ),
-            SizedBox(width: 5),
-            Text(
-              'AGENT',
-              style: TextStyle(
-                color: _muted,
-                fontSize: 10,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 1.5,
-              ),
-            ),
-          ],
-        ),
+        title: const PayNuxWordmark(compact: true),
         actions: [
           IconButton(
             tooltip: 'Settings',
@@ -181,7 +160,7 @@ class DashboardScreen extends StatelessWidget {
           ],
         ),
       ),
-    );
+    ));
   }
 
   Widget _buildBrandHeader() {
@@ -203,30 +182,7 @@ class DashboardScreen extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Container(
-            width: 61,
-            height: 61,
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [_orange, _red],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              borderRadius: BorderRadius.circular(18),
-              boxShadow: [
-                BoxShadow(
-                  color: _orange.withAlpha(65),
-                  blurRadius: 22,
-                  offset: const Offset(0, 7),
-                ),
-              ],
-            ),
-            child: const Icon(
-              Icons.bolt_rounded,
-              color: Colors.white,
-              size: 34,
-            ),
-          ),
+          Image.asset('assets/paynux_logo.png', width: 61, height: 61),
           const SizedBox(width: 15),
           const Expanded(
             child: Column(
@@ -243,7 +199,7 @@ class DashboardScreen extends StatelessWidget {
                 ),
                 SizedBox(height: 5),
                 Text(
-                  'AI-powered Linux environment',
+                  'Smart Agent • Always Online',
                   style: TextStyle(
                     color: _muted,
                     fontSize: 11,
