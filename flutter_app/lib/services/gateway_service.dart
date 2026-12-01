@@ -78,7 +78,15 @@ class GatewayService {
   }
 
   Future<void> start() async {
-    if (_startInProgress || _stopInProgress || _restartInProgress) return;
+    if (_startInProgress || _stopInProgress || _restartInProgress) {
+      _updateState(_state.copyWith(
+        logs: [
+          ..._state.logs,
+          _ts('[WARN] Start ignored: another gateway operation is in progress'),
+        ],
+      ));
+      return;
+    }
 
     final generation = ++_operationGeneration;
     _startCompletion = Completer<void>();
@@ -171,7 +179,15 @@ class GatewayService {
   /// Restarts the gateway: controlled stop, verified cleanup, then relaunch.
   /// Never terminates the app process.
   Future<void> restart() async {
-    if (_restartInProgress || _stopInProgress) return;
+    if (_restartInProgress || _stopInProgress) {
+      _updateState(_state.copyWith(
+        logs: [
+          ..._state.logs,
+          _ts('[WARN] Restart ignored: another gateway operation is in progress'),
+        ],
+      ));
+      return;
+    }
 
     if (_startInProgress) {
       if (_restartQueued) return;
@@ -201,7 +217,11 @@ class GatewayService {
     ));
 
     try {
-      await _logSubscription?.cancel();
+      // Never let a slow platform reply block the restart forever.
+      await _logSubscription?.cancel().timeout(
+            const Duration(seconds: 3),
+            onTimeout: () {},
+          );
       if (generation != _operationGeneration) return;
       _logSubscription = null;
 

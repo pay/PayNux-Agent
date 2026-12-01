@@ -207,9 +207,12 @@ class NativeBridge {
     });
   }
 
-  static Stream<String> get gatewayLogStream async* {
-    await for (final event in _eventChannel.receiveBroadcastStream()) {
-      if (event is String) yield event;
-    }
-  }
+  // Not an async* generator on purpose: cancelling a subscription to an
+  // async* stream that is waiting for its next event does not complete until
+  // that event arrives, which made `await subscription.cancel()` hang while
+  // the gateway was quiet.
+  static Stream<String> get gatewayLogStream => _eventChannel
+      .receiveBroadcastStream()
+      .where((event) => event is String)
+      .cast<String>();
 }
