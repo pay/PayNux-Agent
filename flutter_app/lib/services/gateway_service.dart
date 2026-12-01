@@ -43,6 +43,13 @@ class GatewayService {
     }
 
     final alreadyRunning = await NativeBridge.isGatewayRunning();
+    _updateState(_state.copyWith(
+      logs: [
+        ..._state.logs,
+        _ts('[DIAG] init: nativeRunning=$alreadyRunning '
+            'autoStart=${prefs.autoStartGateway}'),
+      ],
+    ));
     if (alreadyRunning) {
       _startingAt = DateTime.now();
       _updateState(_state.copyWith(
@@ -199,7 +206,18 @@ class GatewayService {
       _logSubscription = null;
 
       _subscribeLogs();
-      final restarted = await NativeBridge.restartGateway();
+      final restarted = await NativeBridge.restartGateway().timeout(
+        const Duration(minutes: 3),
+        onTimeout: () {
+          _updateState(_state.copyWith(
+            logs: [
+              ..._state.logs,
+              _ts('[WARN] Native restart gave no reply within 3 minutes'),
+            ],
+          ));
+          return false;
+        },
+      );
       if (generation != _operationGeneration) return;
 
       if (!restarted) {

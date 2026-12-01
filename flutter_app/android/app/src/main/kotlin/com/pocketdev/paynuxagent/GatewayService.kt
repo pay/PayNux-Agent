@@ -530,6 +530,10 @@ class GatewayService : Service() {
         fun stop(context: Context, callback: ((Boolean) -> Unit)? = null) {
             val mustStart = enqueue(callback, isRestart = false)
             val service = instance
+            emitStaticLog(
+                "[DIAG] stop requested: freshBatch=$mustStart " +
+                    "instance=${service != null} isRunning=$isRunning"
+            )
             if (!mustStart) {
                 // Joined an in-flight operation. A stop wins over a queued
                 // restart; the same batch will still be replied to exactly once.
@@ -563,6 +567,11 @@ class GatewayService : Service() {
         fun restart(context: Context, callback: ((Boolean) -> Unit)? = null) {
             val mustStart = enqueue(callback, isRestart = true)
             val service = instance
+            emitStaticLog(
+                "[DIAG] restart requested: freshBatch=$mustStart " +
+                    "instance=${service != null} isRunning=$isRunning " +
+                    "startupWatch=$startupWatchActive"
+            )
             if (!mustStart) {
                 // Extend the in-flight stop so it relaunches afterwards.
                 service?.requestRestart()
@@ -874,6 +883,12 @@ class GatewayService : Service() {
                     }
                 }
 
+                run {
+                    // Diagnostics: is a gateway from an earlier app process still alive?
+                    val oldPid = readGatewayPid(filesDir)
+                    val oldAlive = oldPid != null && File("/proc/$oldPid").exists()
+                    emitLog("[DIAG] pre-spawn: pidFile=${oldPid ?: "none"} procAlive=$oldAlive")
+                }
                 emitLog("[INFO] Spawning proot process...")
                 var processStartedAt = 0L
                 synchronized(lock) {
@@ -952,7 +967,10 @@ class GatewayService : Service() {
     /** Queue a relaunch after the in-flight stop finishes verification. */
     fun requestRestart(): Boolean {
         synchronized(lock) {
-            if (instance != null && instance != this) return false
+            if (instance != null && instance != this) {
+                emitLog("[DIAG] restart refused: another service instance is active")
+                return false
+            }
             restartPending = true
         }
         stopGateway()
@@ -971,6 +989,7 @@ class GatewayService : Service() {
         synchronized(lock) {
             if (stopping) {
                 // A shutdown is already in flight; its completion will reply.
+                emitLog("[DIAG] stop already in flight; request joined it")
                 return true
             }
             stopping = true
