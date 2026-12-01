@@ -41,16 +41,7 @@ class DevToolsPanel extends StatelessWidget {
             const Padding(
               padding: EdgeInsets.fromLTRB(14, 12, 14, 8),
               child: Text(
-                'Git, curl, wget and Python 3 are included.',
-                style: TextStyle(fontSize: 12, color: _muted),
-              ),
-            ),
-            const Divider(height: 1, thickness: 1, color: _divider),
-            _infoRow(
-              'Python',
-              'python3, pip and venv (managed by Hermes)',
-              const Text(
-                'Included',
+                'Git, curl and wget are included.',
                 style: TextStyle(fontSize: 12, color: _muted),
               ),
             ),
@@ -145,6 +136,11 @@ class DevToolsPanel extends StatelessWidget {
               ),
             )
           : const Text('-', style: TextStyle(color: _muted));
+    } else if (installed && !spec.removable) {
+      trailing = const Text(
+        'Included',
+        style: TextStyle(fontSize: 12, color: _muted),
+      );
     } else if (installed) {
       trailing = TextButton(
         onPressed: anyBusy ? null : () => _confirmRemove(context, spec),
@@ -172,7 +168,10 @@ class DevToolsPanel extends StatelessWidget {
         child: const Text('Install'),
       );
     }
-    return _infoRow(spec.title, spec.subtitle, trailing);
+    final subtitle = spec.id == 'python' && controller.pythonVersion != null
+        ? '${controller.pythonVersion} (apt)'
+        : spec.subtitle;
+    return _infoRow(spec.title, subtitle, trailing);
   }
 
   Future<void> _confirmRemove(BuildContext context, DevToolSpec spec) async {

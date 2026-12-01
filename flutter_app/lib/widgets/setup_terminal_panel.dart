@@ -28,7 +28,7 @@ Future<void> copySetupLog(BuildContext context, SetupProvider provider) async {
   await Clipboard.setData(ClipboardData(text: provider.logText));
   messenger?.showSnackBar(
     const SnackBar(
-      content: Text('Log disalin ke clipboard'),
+      content: Text('Log copied to clipboard'),
       duration: Duration(seconds: 2),
     ),
   );
@@ -46,7 +46,7 @@ class SetupLogView extends StatefulWidget {
     super.key,
     required this.logs,
     required this.running,
-    this.emptyText = 'Menunggu proses dimulai...',
+    this.emptyText = 'Waiting for the process to start...',
     this.fontSize = 12,
   });
 
@@ -167,7 +167,7 @@ class _SetupLogViewState extends State<SetupLogView> {
                     Icon(Icons.arrow_downward, size: 14, color: Colors.white),
                     SizedBox(width: 4),
                     Text(
-                      'Ke bawah',
+                      'Jump to end',
                       style: TextStyle(fontSize: 11, color: Colors.white),
                     ),
                   ],
@@ -263,7 +263,7 @@ class SetupTerminalPanel extends StatelessWidget {
                     ),
                   ),
                   IconButton(
-                    tooltip: 'Salin log',
+                    tooltip: 'Copy log',
                     visualDensity: VisualDensity.compact,
                     icon: const Icon(Icons.copy_rounded, size: 18),
                     color: Colors.white70,
@@ -271,7 +271,7 @@ class SetupTerminalPanel extends StatelessWidget {
                         provider.logCount == 0 ? null : () => copySetupLog(context, provider),
                   ),
                   IconButton(
-                    tooltip: 'Perbesar',
+                    tooltip: 'Expand',
                     visualDensity: VisualDensity.compact,
                     icon: const Icon(Icons.open_in_full_rounded, size: 18),
                     color: Colors.white70,
@@ -289,8 +289,8 @@ class SetupTerminalPanel extends StatelessWidget {
                   logs: provider.logs,
                   running: running,
                   emptyText: provider.status == SetupRunStatus.idle
-                      ? r'$ siap. Tekan "Mulai Setup" untuk memulai.'
-                      : 'Menunggu output...',
+                      ? r'$ ready. Press "Start Setup" to begin.'
+                      : 'Waiting for output...',
                 ),
               ),
             ),
@@ -325,7 +325,7 @@ class SetupLogScreen extends StatelessWidget {
               child: Center(child: _LiveDot()),
             ),
           IconButton(
-            tooltip: 'Salin log',
+            tooltip: 'Copy log',
             icon: const Icon(Icons.copy_rounded),
             onPressed:
                 provider.logCount == 0 ? null : () => copySetupLog(context, provider),
@@ -413,19 +413,19 @@ class SetupLiveChip extends StatelessWidget {
           child: const _LiveDot(),
         );
       case SetupRunStatus.completed:
-        label = 'SELESAI';
+        label = 'DONE';
         color = AppColors.statusGreen;
         break;
       case SetupRunStatus.failed:
-        label = 'GAGAL';
+        label = 'FAILED';
         color = AppColors.statusRed;
         break;
       case SetupRunStatus.cancelled:
-        label = 'DIBATALKAN';
+        label = 'CANCELLED';
         color = AppColors.statusGrey;
         break;
       case SetupRunStatus.idle:
-        label = 'SIAP';
+        label = 'READY';
         color = AppColors.brandAmber;
         break;
     }

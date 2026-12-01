@@ -119,7 +119,7 @@ class SetupProvider extends ChangeNotifier {
     _lastProgressKey = null;
     _state = const SetupState(
       step: SetupStep.checkingStatus,
-      message: 'Memulai setup...',
+      message: 'Starting setup...',
     );
     _watch
       ..reset()
@@ -169,7 +169,7 @@ class SetupProvider extends ChangeNotifier {
 
   Future<void> cancel() async {
     if (!_isRunning) return;
-    addLog(SetupLogKind.info, 'Membatalkan setup...');
+    addLog(SetupLogKind.info, 'Cancelling setup...');
     await _bootstrapService.cancel();
   }
 

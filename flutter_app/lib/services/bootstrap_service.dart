@@ -280,14 +280,14 @@ class BootstrapService {
         await NativeBridge.startSetupService();
       } catch (_) {}
 
-      log(SetupLogKind.info, 'Memulai setup PayNux Agent...');
-      emit(SetupStep.checkingStatus, 'Menyiapkan direktori...', overall: 0.02);
+      log(SetupLogKind.info, 'Starting PayNux Agent setup...');
+      emit(SetupStep.checkingStatus, 'Preparing directories...', overall: 0.02);
       _updateSetupNotification('Setting up directories...', progress: 2);
       try {
         await NativeBridge.setupDirs();
       } catch (_) {}
       // Mandatory DNS setup before any PRoot-based bootstrap step.
-      log(SetupLogKind.info, 'Mengonfigurasi DNS...');
+      log(SetupLogKind.info, 'Configuring DNS...');
       await NativeBridge.ensureDnsConfig();
       _checkCancelled();
 
@@ -296,7 +296,7 @@ class BootstrapService {
       final filesDir = await NativeBridge.getFilesDir();
       final cp = _Checkpoints(filesDir);
       await cp.markIncomplete();
-      log(SetupLogKind.success, 'Environment Android: OK (arsitektur $arch)');
+      log(SetupLogKind.success, 'Android environment: OK (arch $arch)');
 
       final tarPath = '$filesDir/tmp/ubuntu-rootfs.tar.gz';
       final bashPath = '$filesDir/rootfs/ubuntu/bin/bash';
@@ -306,17 +306,17 @@ class BootstrapService {
           cp.has(_Checkpoints.rootfs) && File(bashPath).existsSync();
       if (rootfsReusable) {
         log(SetupLogKind.success,
-            'Rootfs sudah terpasang, melewati unduhan dan ekstraksi');
-        emit(SetupStep.extractingRootfs, 'Rootfs sudah terpasang',
+            'Rootfs already installed, skipping download and extraction');
+        emit(SetupStep.extractingRootfs, 'Rootfs already installed',
             progress: 1.0, overall: 0.45);
       } else {
         // A rebuilt rootfs invalidates every later step.
         await cp.clearSteps();
 
         _updateSetupNotification('Downloading Ubuntu rootfs...', progress: 5);
-        log(SetupLogKind.info, 'Mengunduh rootfs Ubuntu...');
+        log(SetupLogKind.info, 'Downloading Ubuntu rootfs...');
         log(SetupLogKind.command, '\$ GET $rootfsUrl');
-        emit(SetupStep.downloadingRootfs, 'Mengunduh rootfs Ubuntu...',
+        emit(SetupStep.downloadingRootfs, 'Downloading Ubuntu rootfs...',
             overall: 0.05);
         var lastLoggedPct = -1;
         await _downloadWithResume(rootfsUrl, tarPath, (received, total) {
@@ -331,26 +331,26 @@ class BootstrapService {
             if (pct != lastLoggedPct && (pct % 2 == 0 || pct == 100)) {
               lastLoggedPct = pct;
               log(SetupLogKind.stdout,
-                  'Mengunduh rootfs: $mb MB / $totalMb MB ($pct%)',
+                  'Downloading rootfs: $mb MB / $totalMb MB ($pct%)',
                   progress: true);
             }
             emit(SetupStep.downloadingRootfs,
-                'Mengunduh: $mb MB / $totalMb MB',
+                'Downloading: $mb MB / $totalMb MB',
                 progress: progress, overall: 0.05 + progress * 0.25);
           }
         });
-        log(SetupLogKind.success, 'Unduhan rootfs selesai');
+        log(SetupLogKind.success, 'Rootfs download complete');
 
         _checkCancelled();
         _updateSetupNotification('Extracting rootfs...', progress: 30);
         log(SetupLogKind.info,
-            'Mengekstrak rootfs (ini bisa memakan waktu beberapa menit)...');
-        emit(SetupStep.extractingRootfs, 'Mengekstrak rootfs...',
+            'Extracting rootfs (this can take a few minutes)...');
+        emit(SetupStep.extractingRootfs, 'Extracting rootfs...',
             overall: 0.30);
         final extractWatch = Stopwatch()..start();
         final heartbeat = Timer.periodic(const Duration(seconds: 15), (_) {
           log(SetupLogKind.info,
-              'Masih mengekstrak... (${extractWatch.elapsed.inSeconds} dtk)');
+              'Still extracting... (${extractWatch.elapsed.inSeconds} s)');
         });
         try {
           await NativeBridge.extractRootfs(tarPath);
@@ -369,20 +369,20 @@ class BootstrapService {
           heartbeat.cancel();
         }
         await cp.mark(_Checkpoints.rootfs);
-        log(SetupLogKind.success, 'Rootfs berhasil diekstrak');
-        emit(SetupStep.extractingRootfs, 'Rootfs berhasil diekstrak',
+        log(SetupLogKind.success, 'Rootfs extracted');
+        emit(SetupStep.extractingRootfs, 'Rootfs extracted',
             progress: 1.0, overall: 0.45);
       }
 
       // ---- 2. Base packages (only what is needed to fetch Hermes) ----------
       if (cp.has(_Checkpoints.packages)) {
-        log(SetupLogKind.success, 'Paket dasar sudah terpasang');
-        emit(SetupStep.installingHermesAgent, 'Paket dasar sudah terpasang',
+        log(SetupLogKind.success, 'Base packages already installed');
+        emit(SetupStep.installingHermesAgent, 'Base packages already installed',
             progress: 0.2, overall: 0.60);
       } else {
         _updateSetupNotification('Fixing rootfs permissions...', progress: 45);
-        log(SetupLogKind.info, 'Memperbaiki izin rootfs...');
-        emit(SetupStep.installingHermesAgent, 'Memperbaiki izin rootfs...',
+        log(SetupLogKind.info, 'Fixing rootfs permissions...');
+        emit(SetupStep.installingHermesAgent, 'Fixing rootfs permissions...',
             overall: 0.45);
         await sh(
           'chmod -R 755 /usr/bin /usr/sbin /bin /sbin '
@@ -395,14 +395,14 @@ class BootstrapService {
         );
 
         _updateSetupNotification('Updating package lists...', progress: 50);
-        log(SetupLogKind.info, 'Memperbarui daftar paket...');
-        emit(SetupStep.installingHermesAgent, 'Memperbarui daftar paket...',
+        log(SetupLogKind.info, 'Updating package lists...');
+        emit(SetupStep.installingHermesAgent, 'Updating package lists...',
             progress: 0.05, overall: 0.50);
         await sh('apt-get update -y');
 
         _updateSetupNotification('Installing git...', progress: 58);
-        log(SetupLogKind.info, 'Memasang git dan paket dasar...');
-        emit(SetupStep.installingHermesAgent, 'Memasang git dan paket dasar...',
+        log(SetupLogKind.info, 'Installing git and base packages...');
+        emit(SetupStep.installingHermesAgent, 'Installing git and base packages...',
             progress: 0.1, overall: 0.55);
         await sh(
           'ln -sf /usr/share/zoneinfo/Etc/UTC /etc/localtime && '
@@ -413,21 +413,21 @@ class BootstrapService {
           'ca-certificates git curl wget',
         );
         await cp.mark(_Checkpoints.packages);
-        log(SetupLogKind.success, 'Paket dasar terpasang');
+        log(SetupLogKind.success, 'Base packages installed');
       }
 
       // ---- 3. Hermes Agent and runtime dependencies ----------------------
       final runPy =
           File('$filesDir/rootfs/ubuntu/root/hermes-agent/gateway/run.py');
       if (cp.has(_Checkpoints.hermesClone) && runPy.existsSync()) {
-        log(SetupLogKind.success, 'Hermes Agent sudah di-clone');
-        emit(SetupStep.installingHermesAgent, 'Hermes Agent sudah di-clone',
+        log(SetupLogKind.success, 'Hermes Agent already cloned');
+        emit(SetupStep.installingHermesAgent, 'Hermes Agent already cloned',
             progress: 0.65, overall: 0.72);
       } else {
         _updateSetupNotification('Cloning Hermes Agent...', progress: 65);
-        log(SetupLogKind.info, 'Meng-clone repositori Hermes Agent...');
+        log(SetupLogKind.info, 'Cloning Hermes Agent repository...');
         emit(SetupStep.installingHermesAgent,
-            'Meng-clone repositori Hermes Agent...',
+            'Cloning Hermes Agent repository...',
             progress: 0.3, overall: 0.60);
         await sh(
           'cd /root && '
@@ -444,7 +444,7 @@ class BootstrapService {
         final deps = File('${cp.dir.path}/${_Checkpoints.hermesDeps}');
         if (deps.existsSync()) await deps.delete();
         await cp.mark(_Checkpoints.hermesClone);
-        log(SetupLogKind.success, 'Hermes Agent berhasil di-clone');
+        log(SetupLogKind.success, 'Hermes Agent cloned');
       }
 
       // Trust the checkpoint only while the gateway's actual Python launcher
@@ -452,7 +452,7 @@ class BootstrapService {
       var runtimeReady = false;
       if (cp.has(_Checkpoints.hermesDeps)) {
         try {
-          log(SetupLogKind.info, 'Memeriksa runtime Python yang ada...');
+          log(SetupLogKind.info, 'Checking existing Python runtime...');
           await sh(
             'cd /root/hermes-agent && '
             'test -f gateway/run.py && '
@@ -469,9 +469,9 @@ class BootstrapService {
 
       if (!runtimeReady) {
         _updateSetupNotification('Installing Python runtime...', progress: 74);
-        log(SetupLogKind.info, 'Memasang Python dan library runtime...');
+        log(SetupLogKind.info, 'Installing Python and runtime libraries...');
         emit(SetupStep.installingHermesAgent,
-            'Memasang Python dan library runtime...',
+            'Installing Python and runtime libraries...',
             progress: 0.72, overall: 0.72);
 
         await sh(
@@ -482,7 +482,7 @@ class BootstrapService {
           'ldconfig && touch /root/.paynux_cua_deps_v1',
           timeout: 1800,
         );
-        log(SetupLogKind.success, 'Python terdeteksi dan terpasang');
+        log(SetupLogKind.success, 'Python installed');
 
         try {
           await File('$filesDir/runtime_deps_ok').writeAsString('1');
@@ -490,9 +490,9 @@ class BootstrapService {
 
         _updateSetupNotification('Installing Hermes dependencies...',
             progress: 84);
-        log(SetupLogKind.info, 'Memasang dependensi runtime Hermes Agent...');
+        log(SetupLogKind.info, 'Installing Hermes Agent runtime dependencies...');
         emit(SetupStep.installingHermesAgent,
-            'Memasang dependensi runtime Hermes Agent...',
+            'Installing Hermes Agent runtime dependencies...',
             progress: 0.82, overall: 0.84);
 
         await sh(
@@ -505,9 +505,9 @@ class BootstrapService {
       }
 
       _updateSetupNotification('Verifying runtime...', progress: 96);
-      log(SetupLogKind.info, 'Verifikasi Hermes Agent dan runtime Python...');
+      log(SetupLogKind.info, 'Verifying Hermes Agent and Python runtime...');
       emit(SetupStep.installingHermesAgent,
-          'Verifikasi Hermes Agent dan runtime Python...',
+          'Verifying Hermes Agent and Python runtime...',
           progress: 0.95, overall: 0.96);
 
       // Match the exact launcher and interpreter used by GatewayService.kt.
@@ -523,59 +523,59 @@ class BootstrapService {
         await cp.mark(_Checkpoints.hermesDeps);
       }
 
-      emit(SetupStep.installingHermesAgent, 'Hermes Agent terpasang',
+      emit(SetupStep.installingHermesAgent, 'Hermes Agent installed',
           progress: 1.0, overall: 0.98);
-      log(SetupLogKind.success, 'Hermes Agent terpasang');
+      log(SetupLogKind.success, 'Hermes Agent installed');
 
       await cp.markComplete();
 
       _updateSetupNotification('Setup complete!', progress: 100);
-      log(SetupLogKind.info, 'Mengonfigurasi Gateway...');
-      emit(SetupStep.configuringEnvironment, 'Environment terkonfigurasi',
+      log(SetupLogKind.info, 'Configuring Gateway...');
+      emit(SetupStep.configuringEnvironment, 'Environment configured',
           progress: 1.0, overall: 1.0);
 
       _stopSetupService();
-      log(SetupLogKind.success, 'Setup selesai. Agent siap dijalankan.');
+      log(SetupLogKind.success, 'Setup complete. Agent is ready.');
       onProgress(const SetupState(
         step: SetupStep.complete,
         progress: 1.0,
-        message: 'Setup selesai! Agent siap dijalankan.',
+        message: 'Setup complete! Agent is ready.',
         overall: 1.0,
       ));
     } on _SetupCancelled {
       _stopSetupService();
-      log(SetupLogKind.error, 'Setup dibatalkan oleh pengguna.');
+      log(SetupLogKind.error, 'Setup cancelled by user.');
       onProgress(const SetupState(
         step: SetupStep.cancelled,
-        message: 'Setup dibatalkan',
+        message: 'Setup cancelled',
       ));
     } on DioException catch (e) {
       _stopSetupService();
       if (_cancelled || CancelToken.isCancel(e)) {
-        log(SetupLogKind.error, 'Setup dibatalkan oleh pengguna.');
+        log(SetupLogKind.error, 'Setup cancelled by user.');
         onProgress(const SetupState(
           step: SetupStep.cancelled,
-          message: 'Setup dibatalkan',
+          message: 'Setup cancelled',
         ));
         return;
       }
       final msg =
-          'Unduhan gagal: ${e.message}. Jalankan ulang setup untuk melanjutkan.';
+          'Download failed: ${e.message}. Run setup again to resume.';
       log(SetupLogKind.error, msg);
       onProgress(SetupState(step: SetupStep.error, error: msg));
     } catch (e) {
       _stopSetupService();
       if (_cancelled) {
-        log(SetupLogKind.error, 'Setup dibatalkan oleh pengguna.');
+        log(SetupLogKind.error, 'Setup cancelled by user.');
         onProgress(const SetupState(
           step: SetupStep.cancelled,
-          message: 'Setup dibatalkan',
+          message: 'Setup cancelled',
         ));
         return;
       }
       final detail = e is PlatformException ? (e.message ?? e.code) : '$e';
       final msg =
-          'Setup gagal: $detail\nJalankan ulang setup untuk melanjutkan dari tahap ini.';
+          'Setup failed: $detail\nRun setup again to resume from this step.';
       log(SetupLogKind.error, msg);
       onProgress(SetupState(step: SetupStep.error, error: msg));
     }

@@ -71,6 +71,10 @@ void main() {
 
   setUp(() {
     calls.clear();
+    // ensureRuntimeDependencies leaves this marker in the mocked files dir
+    // (/tmp). Remove it so tests do not depend on earlier runs.
+    final marker = File('/tmp/runtime_deps_ok');
+    if (marker.existsSync()) marker.deleteSync();
     messenger.setMockMethodCallHandler(channel, defaultHandler);
     messenger.setMockStreamHandler(
       controlChannel,

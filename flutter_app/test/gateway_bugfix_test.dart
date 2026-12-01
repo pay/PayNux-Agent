@@ -125,7 +125,10 @@ void main() {
           return restartCompleter.future;
         case 'setupDirs':
         case 'ensureDnsConfig':
+        case 'stopGateway':
           return true;
+        case 'isGatewayRunning':
+          return false;
         default:
           return null;
       }
@@ -135,11 +138,11 @@ void main() {
     await Future<void>.delayed(Duration.zero);
 
     expect(service.state.status, GatewayStatus.starting);
-    expect(service.state.logs.join('\n'), isNot(contains('not confirmed by native')));
+    expect(service.state.logs.join('\n'), isNot(contains('restart not confirmed')));
 
     restartCompleter.complete(false);
     await restarting;
-    expect(service.state.logs.join('\n'), contains('not confirmed by native'));
+    expect(service.state.logs.join('\n'), contains('restart not confirmed'));
     service.dispose();
   });
 
@@ -192,7 +195,7 @@ void main() {
     service.dispose();
   });
 
-  test('DNS failure concurrent with stop calls native stop once', () async {
+  test('DNS failure concurrent with stop calls native stop once and stop wins', () async {
     final dnsCompleter = Completer<Object?>();
     messenger.setMockMethodCallHandler(nativeChannel, (call) async {
       calls.add(call);
@@ -219,9 +222,11 @@ void main() {
     );
     await starting;
 
+    // The stop supersedes the abandoned start, so its late DNS failure must
+    // not flip the gateway back into the error state.
     expect(calls.where((c) => c.method == 'stopGateway').length, 1);
-    expect(service.state.status, GatewayStatus.error);
-    expect(service.state.errorMessage, contains('DNS_FAILED'));
+    expect(service.state.status, GatewayStatus.stopped);
+    expect(service.state.errorMessage, isNull);
     service.dispose();
   });
 
@@ -246,7 +251,7 @@ void main() {
     await service.restart();
 
     expect(calls.where((c) => c.method == 'restartGateway').length, 1);
-    expect(service.state.logs.join('\n'), contains('not confirmed by native'));
+    expect(service.state.logs.join('\n'), contains('restart not confirmed'));
     service.dispose();
   });
 

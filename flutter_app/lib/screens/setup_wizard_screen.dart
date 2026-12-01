@@ -46,42 +46,51 @@ class _Body extends StatelessWidget {
     String subtitle;
     switch (status) {
       case SetupRunStatus.idle:
-        title = 'Siap memulai setup';
-        subtitle = 'Membutuhkan ±500MB penyimpanan dan koneksi internet.';
+        title = 'Ready to start setup';
+        subtitle = 'Needs about 500 MB of storage and an internet connection.';
         break;
       case SetupRunStatus.running:
-        title = 'Setup sedang berjalan...';
-        subtitle = 'Mohon tunggu, proses ini mungkin membutuhkan beberapa menit.';
+        title = 'Setup in progress...';
+        subtitle = 'Please wait, this may take a few minutes.';
         break;
       case SetupRunStatus.completed:
-        title = 'Setup selesai';
-        subtitle = 'PayNux Agent siap dijalankan.';
+        title = 'Setup complete';
+        subtitle = 'PayNux Agent is ready.';
         break;
       case SetupRunStatus.failed:
-        title = 'Setup gagal';
-        subtitle = 'Periksa log di bawah, lalu coba lagi.';
+        title = 'Setup failed';
+        subtitle = 'Check the log below, then try again.';
         break;
       case SetupRunStatus.cancelled:
-        title = 'Setup dibatalkan';
-        subtitle = 'Kemajuan tersimpan. Setup bisa dilanjutkan.';
+        title = 'Setup cancelled';
+        subtitle = 'Progress is saved. Setup can be resumed.';
         break;
     }
 
     final overall = provider.overallProgress;
     final stageText = switch (status) {
-      SetupRunStatus.idle => 'Belum dimulai',
+      SetupRunStatus.idle => 'Not started',
       SetupRunStatus.running =>
-        state.message.isEmpty ? 'Menyiapkan...' : state.message,
-      SetupRunStatus.completed => 'Semua tahap selesai',
-      SetupRunStatus.failed => 'Berhenti karena error',
-      SetupRunStatus.cancelled => 'Dibatalkan pengguna',
+        state.message.isEmpty ? 'Preparing...' : state.message,
+      SetupRunStatus.completed => 'All steps complete',
+      SetupRunStatus.failed => 'Stopped by an error',
+      SetupRunStatus.cancelled => 'Cancelled by user',
     };
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
       child: Column(
         children: [
-          const PayNuxWordmark(),
+          Row(
+            children: [
+              const Expanded(child: PayNuxWordmark()),
+              Image.asset(
+                'assets/paynux_mascot.png',
+                height: 56,
+                semanticLabel: 'PayNux robot mascot',
+              ),
+            ],
+          ),
           const SizedBox(height: 12),
           // Setup Hermes header card
           PayNuxGlassCard(
@@ -112,7 +121,7 @@ class _Body extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       const Text(
-                        'Menyiapkan environment dan komponen PayNux-Agent…',
+                        'Preparing the environment and PayNux-Agent components…',
                         style: TextStyle(fontSize: 12, color: Color(0xFFB8C0CC)),
                       ),
                     ],
@@ -228,7 +237,7 @@ class _Body extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const Text(
-                        'Tahap saat ini:',
+                        'Current step:',
                         style: TextStyle(fontSize: 11, color: Color(0xFFB8C0CC)),
                       ),
                       Text(
@@ -345,7 +354,7 @@ class _ErrorCard extends StatelessWidget {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      provider.state.error ?? 'Terjadi error yang tidak diketahui',
+                      provider.state.error ?? 'Unknown error',
                       style: const TextStyle(fontSize: 12.5, color: Colors.white),
                     ),
                   ),
@@ -354,7 +363,7 @@ class _ErrorCard extends StatelessWidget {
               if (lines.isNotEmpty) ...[
                 const SizedBox(height: 8),
                 const Text(
-                  'Log terakhir:',
+                  'Last log lines:',
                   style: TextStyle(fontSize: 11, color: Color(0xFFB8C0CC)),
                 ),
                 const SizedBox(height: 4),
@@ -397,7 +406,7 @@ class _Actions extends StatelessWidget {
           child: OutlinedButton.icon(
             onPressed: () => _confirmCancel(context),
             icon: const Icon(Icons.stop_circle_outlined),
-            label: const Text('Batalkan Setup'),
+            label: const Text('Cancel Setup'),
           ),
         );
       case SetupRunStatus.completed:
@@ -406,7 +415,7 @@ class _Actions extends StatelessWidget {
           child: FilledButton.icon(
             onPressed: () => _goToDashboard(context),
             icon: const Icon(Icons.arrow_forward),
-            label: const Text('Buka Dashboard'),
+            label: const Text('Open Dashboard'),
           ),
         );
       case SetupRunStatus.idle:
@@ -418,7 +427,7 @@ class _Actions extends StatelessWidget {
           child: FilledButton.icon(
             onPressed: provider.isRunning ? null : () => provider.runSetup(),
             icon: Icon(first ? Icons.download : Icons.refresh),
-            label: Text(first ? 'Mulai Setup' : 'Coba Lagi / Lanjutkan'),
+            label: Text(first ? 'Start Setup' : 'Retry / Resume'),
           ),
         );
     }
@@ -428,18 +437,18 @@ class _Actions extends StatelessWidget {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Batalkan setup?'),
+        title: const Text('Cancel setup?'),
         content: const Text(
-          'Proses yang sedang berjalan akan dihentikan. Kemajuan yang sudah selesai tetap tersimpan dan bisa dilanjutkan.',
+          'The running process will be stopped. Completed progress is kept and can be resumed.',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Lanjutkan Setup'),
+            child: const Text('Continue Setup'),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Batalkan'),
+            child: const Text('Cancel'),
           ),
         ],
       ),

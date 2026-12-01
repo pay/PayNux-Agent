@@ -18,6 +18,9 @@ class DevToolSpec {
   /// Package whose presence means "installed".
   final String checkPackage;
 
+  /// False for tools the app itself relies on (no Remove button).
+  final bool removable;
+
   const DevToolSpec({
     required this.id,
     required this.title,
@@ -25,9 +28,19 @@ class DevToolSpec {
     required this.subtitle,
     required this.packages,
     required this.checkPackage,
+    this.removable = true,
   });
 
   static const List<DevToolSpec> all = [
+    DevToolSpec(
+      id: 'python',
+      title: 'Python',
+      shortName: 'Python',
+      subtitle: 'python3, pip and venv (apt)',
+      packages: ['python3', 'python3-pip', 'python3-venv'],
+      checkPackage: 'python3',
+      removable: false,
+    ),
     DevToolSpec(
       id: 'web',
       title: 'Web (JavaScript / TypeScript)',
@@ -80,6 +93,8 @@ class DevToolsController extends ChangeNotifier {
   bool _checking = false;
   bool _checkFailed = false;
 
+  String? _pythonVersion;
+
   String? _busyId;
   String _busyAction = '';
   String _terminalTitle = '';
@@ -94,6 +109,7 @@ class DevToolsController extends ChangeNotifier {
   Timer? _notifyTimer;
 
   bool? installed(String id) => _installed[id];
+  String? get pythonVersion => _pythonVersion;
   bool get checking => _checking;
   bool get checkFailed => _checkFailed;
   String? get busyId => _busyId;
@@ -113,7 +129,8 @@ class DevToolsController extends ChangeNotifier {
     final pkgs = DevToolSpec.all.map((s) => s.checkPackage).join(' ');
     return 'for p in $pkgs; do '
         'if dpkg -s "\$p" 2>/dev/null | grep -q "^Status: install ok installed"; '
-        'then echo "\$p=1"; else echo "\$p=0"; fi; done';
+        'then echo "\$p=1"; else echo "\$p=0"; fi; done; '
+        'echo "pyver=\$(python3 --version 2>&1 | head -1)"';
   }
 
   static String installCommand(DevToolSpec spec) =>
@@ -139,6 +156,17 @@ class DevToolsController extends ChangeNotifier {
     return result;
   }
 
+  /// Reads `pyver=Python 3.x.y` from the output of [checkCommand].
+  static String? parsePythonVersion(String output) {
+    for (final raw in output.split('\n')) {
+      final line = raw.trim();
+      if (line.startsWith('pyver=Python ')) {
+        return line.substring('pyver='.length);
+      }
+    }
+    return null;
+  }
+
   // -- status -----------------------------------------------------------------
 
   Future<void> refresh() async {
@@ -148,6 +176,7 @@ class DevToolsController extends ChangeNotifier {
     try {
       final out = await NativeBridge.runInProot(checkCommand(), timeout: 60);
       final pkgStatus = parseStatus(out);
+      _pythonVersion = parsePythonVersion(out);
       for (final spec in DevToolSpec.all) {
         final v = pkgStatus[spec.checkPackage];
         if (v != null) _installed[spec.id] = v;

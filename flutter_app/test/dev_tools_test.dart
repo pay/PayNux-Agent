@@ -13,6 +13,17 @@ void main() {
       expect(parsed.containsKey('noise'), false);
     });
 
+    test('parsePythonVersion reads the pyver line', () {
+      expect(
+        DevToolsController.parsePythonVersion('nodejs=1\npyver=Python 3.12.3\n'),
+        'Python 3.12.3',
+      );
+      expect(
+        DevToolsController.parsePythonVersion('pyver=bash: python3: not found'),
+        isNull,
+      );
+    });
+
     test('check command covers every toolchain package', () {
       final cmd = DevToolsController.checkCommand();
       for (final spec in DevToolSpec.all) {
