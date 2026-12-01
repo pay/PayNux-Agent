@@ -49,11 +49,11 @@ jobs:
         run: |
           set -euo pipefail
           cd flutter_app
-          grep -q '^version: 1.1.0+3' pubspec.yaml
-          grep -q "static const String version = '1.1.0';" lib/constants.dart
+          grep -q '^version: 1.1.1+4' pubspec.yaml
+          grep -q "static const String version = '1.1.1';" lib/constants.dart
           grep -q 'applicationId = "com.pocketdev.paynuxagent"' android/app/build.gradle
-          grep -q 'flutterVersionCode = "3"' android/app/build.gradle
-          grep -q 'flutterVersionName = "1.1.0"' android/app/build.gradle
+          grep -q 'flutterVersionCode = "4"' android/app/build.gradle
+          grep -q 'flutterVersionName = "1.1.1"' android/app/build.gradle
           echo "Version metadata verified."
 
       - name: Set up Java 17
@@ -243,7 +243,7 @@ jobs:
       - name: Upload APK as Actions artifact
         uses: actions/upload-artifact@v4
         with:
-          name: paynux-agent-v1.1.0-release-apk
+          name: paynux-agent-v1.1.1-release-apk
           path: |
             flutter_app/build/app/outputs/flutter-apk/app-release.apk
             apksigner-verify.txt
@@ -256,9 +256,9 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.1.0
+          tag_name: v1.1.1
           target_commitish: main
-          name: PayNux Agent v1.1.0
+          name: PayNux Agent v1.1.1
           generate_release_notes: true
           make_latest: true
           fail_on_unmatched_files: true
