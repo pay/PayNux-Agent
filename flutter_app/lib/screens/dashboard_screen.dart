@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../app.dart';
+import '../widgets/dashboard_card.dart';
 import '../widgets/paynux_brand.dart';
 import '../widgets/gateway_controls.dart';
 import 'configure_screen.dart';
@@ -53,6 +54,11 @@ class DashboardScreen extends StatelessWidget {
             _sectionLabel('GATEWAY CONTROL'),
             const SizedBox(height: 10),
             const GatewayControls(),
+
+            const SizedBox(height: 22),
+            _sectionLabel('DASHBOARD'),
+            const SizedBox(height: 10),
+            const DashboardCard(),
 
             const SizedBox(height: 22),
             _sectionLabel('QUICK ACCESS'),

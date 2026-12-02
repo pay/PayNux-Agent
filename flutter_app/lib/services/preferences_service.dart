@@ -2,6 +2,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 class PreferencesService {
   static const _keyAutoStart = 'auto_start_gateway';
+  static const _keyAutoStartDashboard = 'auto_start_dashboard';
+  static const _keyDashboardLan = 'dashboard_lan';
   static const _keySetupComplete = 'setup_complete';
   static const _keyFirstRun = 'first_run';
   static const _keyDashboardUrl = 'dashboard_url';
@@ -21,6 +23,14 @@ class PreferencesService {
 
   bool get autoStartGateway => _prefs.getBool(_keyAutoStart) ?? false;
   set autoStartGateway(bool value) => _prefs.setBool(_keyAutoStart, value);
+
+  bool get autoStartDashboard => _prefs.getBool(_keyAutoStartDashboard) ?? false;
+  set autoStartDashboard(bool value) =>
+      _prefs.setBool(_keyAutoStartDashboard, value);
+
+  /// true = bind 0.0.0.0 (other devices on the network can reach it).
+  bool get dashboardLan => _prefs.getBool(_keyDashboardLan) ?? false;
+  set dashboardLan(bool value) => _prefs.setBool(_keyDashboardLan, value);
 
   bool get setupComplete => _prefs.getBool(_keySetupComplete) ?? false;
   set setupComplete(bool value) => _prefs.setBool(_keySetupComplete, value);

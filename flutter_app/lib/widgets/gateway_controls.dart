@@ -1,9 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
-import 'package:url_launcher/url_launcher.dart';
 import '../app.dart';
-import '../constants.dart';
 import '../models/gateway_state.dart';
 import '../providers/gateway_provider.dart';
 import '../screens/logs_screen.dart';
@@ -39,45 +36,6 @@ class GatewayControls extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 8),
-                if (state.isRunning) ...[
-                  Row(
-                    children: [
-                      Expanded(
-                        child: SelectableText(
-                          state.dashboardUrl ?? AppConstants.gatewayUrl,
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: theme.colorScheme.primary,
-                            fontFamily: 'monospace',
-                          ),
-                        ),
-                      ),
-                      IconButton(
-                        icon: const Icon(Icons.copy, size: 18),
-                        tooltip: 'Copy URL',
-                        onPressed: () {
-                          final url = state.dashboardUrl ?? AppConstants.gatewayUrl;
-                          Clipboard.setData(ClipboardData(text: url));
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('URL copied to clipboard'),
-                              duration: Duration(seconds: 2),
-                            ),
-                          );
-                        },
-                      ),
-                      IconButton(
-                        icon: const Icon(Icons.open_in_new, size: 18),
-                        tooltip: 'Open dashboard',
-                        onPressed: () {
-                          final url = Uri.tryParse(state.dashboardUrl ?? AppConstants.gatewayUrl);
-                          if (url != null) {
-                            launchUrl(url, mode: LaunchMode.externalApplication);
-                          }
-                        },
-                      ),
-                    ],
-                  ),
-                ],
                 if (state.errorMessage != null)
                   Text(
                     state.errorMessage!,

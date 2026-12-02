@@ -41,6 +41,18 @@ class MainActivity : FlutterActivity() {
     @Volatile
     private var setupLogSink: EventChannel.EventSink? = null
 
+    // Hermes dashboard process (hermes dashboard) and its live output.
+    private val DASHBOARD_LOG_CHANNEL = "com.pocketdev.paynuxagent/dashboard_logs"
+
+    @Volatile
+    private var dashboardLogSink: EventChannel.EventSink? = null
+
+    private val dashboardManager: DashboardManager by lazy {
+        DashboardManager(processManager) { line ->
+            runOnUiThread { dashboardLogSink?.success(line) }
+        }
+    }
+
     private lateinit var bootstrapManager: BootstrapManager
     private lateinit var processManager: ProcessManager
     private var setupDone = false
@@ -121,6 +133,35 @@ class MainActivity : FlutterActivity() {
                     } else {
                         result.error("INVALID_ARGS", "command required", null)
                     }
+                }
+                "startDashboard" -> {
+                    val lan = call.argument<Boolean>("lan") ?: false
+                    val port = call.argument<Int>("port") ?: 9119
+                    Thread {
+                        try {
+                            val ok = dashboardManager.start(lan, port)
+                            runOnUiThread { result.success(ok) }
+                        } catch (e: Exception) {
+                            runOnUiThread {
+                                result.error("DASHBOARD_START_FAILED", e.message, null)
+                            }
+                        }
+                    }.start()
+                }
+                "stopDashboard" -> {
+                    Thread {
+                        try {
+                            val ok = dashboardManager.stop()
+                            runOnUiThread { result.success(ok) }
+                        } catch (e: Exception) {
+                            runOnUiThread {
+                                result.error("DASHBOARD_STOP_FAILED", e.message, null)
+                            }
+                        }
+                    }.start()
+                }
+                "isDashboardRunning" -> {
+                    result.success(dashboardManager.isRunning())
                 }
                 "cancelSetup" -> {
                     processManager.cancelActive()
@@ -626,6 +667,17 @@ class MainActivity : FlutterActivity() {
                 }
                 override fun onCancel(arguments: Any?) {
                     GatewayService.logSink = null
+                }
+            }
+        )
+
+        EventChannel(flutterEngine.dartExecutor.binaryMessenger, DASHBOARD_LOG_CHANNEL).setStreamHandler(
+            object : EventChannel.StreamHandler {
+                override fun onListen(arguments: Any?, events: EventChannel.EventSink?) {
+                    dashboardLogSink = events
+                }
+                override fun onCancel(arguments: Any?) {
+                    dashboardLogSink = null
                 }
             }
         )

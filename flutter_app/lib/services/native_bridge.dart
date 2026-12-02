@@ -53,6 +53,27 @@ class NativeBridge {
     return await _channel.invokeMethod('cancelSetup');
   }
 
+  /// Starts `hermes dashboard` (port [port]); [lan] binds 0.0.0.0.
+  static Future<bool> startDashboard({required bool lan, int port = 9119}) async {
+    return await _channel
+        .invokeMethod('startDashboard', {'lan': lan, 'port': port});
+  }
+
+  static Future<bool> stopDashboard() async {
+    return await _channel.invokeMethod('stopDashboard');
+  }
+
+  static Future<bool> isDashboardRunning() async {
+    return await _channel.invokeMethod('isDashboardRunning');
+  }
+
+  /// Dashboard output: `O|line`, `E|line` and finally `X|exit <code>`.
+  static Stream<String> get dashboardLogStream =>
+      const EventChannel(AppConstants.dashboardLogEventChannelName)
+          .receiveBroadcastStream()
+          .where((e) => e is String)
+          .cast<String>();
+
   /// Live setup output. Each event is `O|<line>` (stdout) or `E|<line>` (stderr).
   static Stream<String> get setupLogStream =>
       const EventChannel(AppConstants.setupLogEventChannelName)

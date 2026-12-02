@@ -33,6 +33,8 @@ class AppConstants {
   static const String channelName = 'com.pocketdev.paynuxagent/native';
   static const String eventChannelName =
       'com.pocketdev.paynuxagent/gateway_logs';
+  static const String dashboardLogEventChannelName =
+      'com.pocketdev.paynuxagent/dashboard_logs';
   static const String setupLogEventChannelName =
       'com.pocketdev.paynuxagent/setup_logs';
   static const String terminalControlEventChannelName =
