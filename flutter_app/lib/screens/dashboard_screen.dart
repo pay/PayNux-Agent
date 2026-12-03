@@ -4,8 +4,7 @@ import '../app.dart';
 import '../widgets/dashboard_card.dart';
 import '../widgets/paynux_brand.dart';
 import '../widgets/gateway_controls.dart';
-import 'configure_screen.dart';
-import 'onboarding_screen.dart';
+import '../widgets/hermes_setup_card.dart';
 import 'terminal_screen.dart';
 import 'logs_screen.dart';
 import 'settings_screen.dart';
@@ -61,6 +60,11 @@ class DashboardScreen extends StatelessWidget {
             const DashboardCard(),
 
             const SizedBox(height: 22),
+            _sectionLabel('HERMES SETUP'),
+            const SizedBox(height: 10),
+            const HermesSetupCard(),
+
+            const SizedBox(height: 22),
             _sectionLabel('QUICK ACCESS'),
             const SizedBox(height: 10),
             Row(
@@ -74,36 +78,6 @@ class DashboardScreen extends StatelessWidget {
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute(
                         builder: (_) => const TerminalScreen(),
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: _buildTile(
-                    title: 'Onboarding',
-                    subtitle: 'API keys & setup',
-                    icon: Icons.rocket_launch_rounded,
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => const OnboardingScreen(),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                Expanded(
-                  child: _buildTile(
-                    title: 'Configure',
-                    subtitle: 'Gateway config',
-                    icon: Icons.tune_rounded,
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => const ConfigureScreen(),
                       ),
                     ),
                   ),
