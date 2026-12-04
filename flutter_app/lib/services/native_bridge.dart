@@ -63,6 +63,16 @@ class NativeBridge {
     return await _channel.invokeMethod('stopDashboard');
   }
 
+  /// Whether another app (by package id) is installed on this phone.
+  static Future<bool> isAppInstalled(String package) async {
+    return await _channel.invokeMethod('isAppInstalled', {'package': package});
+  }
+
+  /// Opens another installed app. Returns false when it is not installed.
+  static Future<bool> launchApp(String package) async {
+    return await _channel.invokeMethod('launchApp', {'package': package});
+  }
+
   static Future<bool> isDashboardRunning() async {
     return await _channel.invokeMethod('isDashboardRunning');
   }

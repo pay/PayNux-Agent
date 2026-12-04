@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../app.dart';
+import '../widgets/ares_card.dart';
 import '../widgets/dashboard_card.dart';
 import '../widgets/paynux_brand.dart';
 import '../widgets/gateway_controls.dart';
@@ -58,6 +59,11 @@ class DashboardScreen extends StatelessWidget {
             _sectionLabel('DASHBOARD'),
             const SizedBox(height: 10),
             const DashboardCard(),
+
+            const SizedBox(height: 22),
+            _sectionLabel('CHAT APP'),
+            const SizedBox(height: 10),
+            const AresCard(),
 
             const SizedBox(height: 22),
             _sectionLabel('HERMES SETUP'),

@@ -134,6 +134,29 @@ class MainActivity : FlutterActivity() {
                         result.error("INVALID_ARGS", "command required", null)
                     }
                 }
+                "isAppInstalled" -> {
+                    val pkg = call.argument<String>("package")
+                    val installed = try {
+                        if (pkg == null) false else {
+                            packageManager.getPackageInfo(pkg, 0)
+                            true
+                        }
+                    } catch (_: Exception) {
+                        false
+                    }
+                    result.success(installed)
+                }
+                "launchApp" -> {
+                    val pkg = call.argument<String>("package")
+                    val intent = if (pkg == null) null else packageManager.getLaunchIntentForPackage(pkg)
+                    if (intent != null) {
+                        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        startActivity(intent)
+                        result.success(true)
+                    } else {
+                        result.success(false)
+                    }
+                }
                 "startDashboard" -> {
                     val lan = call.argument<Boolean>("lan") ?: false
                     val port = call.argument<Int>("port") ?: 9119
