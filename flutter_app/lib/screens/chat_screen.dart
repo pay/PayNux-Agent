@@ -21,6 +21,7 @@ class _ChatScreenState extends State<ChatScreen> {
   bool _failed = false;
   String? _failMessage;
   int _progress = 0;
+  bool _bannerDismissed = false;
 
   @override
   void initState() {
@@ -94,9 +95,10 @@ class _ChatScreenState extends State<ChatScreen> {
 
     WebViewController? web;
     if (on) {
+      final firstLoad = _web == null;
       web = _ensureWeb(c.url);
-      if (!_wasOn && _failed) {
-        // Dashboard came back: try the page again.
+      if (!firstLoad && !_wasOn) {
+        // The dashboard came back (restart or LAN switch): load the page again.
         web.loadRequest(Uri.parse(c.url));
       }
     }
@@ -136,35 +138,82 @@ class _ChatScreenState extends State<ChatScreen> {
             ],
           ),
           body: on && web != null
-              ? Stack(
+              ? Column(
                   children: [
-                    WebViewWidget(controller: web),
-                    if (_progress < 100 && !_failed)
-                      LinearProgressIndicator(
-                        value: _progress == 0 ? null : _progress / 100,
-                        minHeight: 2,
-                        color: AppColors.brandOrange,
-                        backgroundColor: Colors.transparent,
-                      ),
-                    if (_failed)
-                      _Panel(
-                        icon: Icons.cloud_off_rounded,
-                        title: 'Could not load the chat',
-                        message: _failMessage ?? 'The dashboard did not answer.',
-                        action: FilledButton.icon(
-                          onPressed: () {
-                            setState(() => _failed = false);
-                            web?.loadRequest(Uri.parse(c.url));
-                          },
-                          icon: const Icon(Icons.refresh_rounded, size: 18),
-                          label: const Text('Try again'),
-                        ),
-                      ),
+                    if (c.lan && !_bannerDismissed) _lanBanner(c),
+                    Expanded(child: _webStack(web, c)),
                   ],
                 )
               : _startingPanel(c),
         ),
       ),
+    );
+  }
+
+  /// Shown when LAN mode makes the dashboard ask for a sign-in.
+  Widget _lanBanner(DashboardController c) {
+    return Material(
+      color: const Color(0xFF3A2A10),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 6, 4, 6),
+        child: Row(
+          children: [
+            const Expanded(
+              child: Text(
+                'LAN mode is on, so the dashboard asks for a sign-in. '
+                'Turn it off for a password-free chat on this phone.',
+                style: TextStyle(fontSize: 11.5, color: Colors.white),
+              ),
+            ),
+            TextButton(
+              onPressed: c.busy
+                  ? null
+                  : () async {
+                      c.setLan(false);
+                      await c.stop();
+                      await c.start();
+                    },
+              child: const Text('Turn off LAN'),
+            ),
+            IconButton(
+              tooltip: 'Dismiss',
+              visualDensity: VisualDensity.compact,
+              icon: const Icon(Icons.close, size: 18),
+              color: Colors.white70,
+              onPressed: () => setState(() => _bannerDismissed = true),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _webStack(WebViewController web, DashboardController c) {
+    return Stack(
+      children: [
+        WebViewWidget(controller: web),
+        if (_progress < 100 && !_failed)
+          LinearProgressIndicator(
+            value: _progress == 0 ? null : _progress / 100,
+            minHeight: 2,
+            color: AppColors.brandOrange,
+            backgroundColor: Colors.transparent,
+          ),
+        if (_failed)
+          _Panel(
+            icon: Icons.cloud_off_rounded,
+            title: 'Could not load the chat',
+            message: _failMessage ?? 'The dashboard did not answer.',
+            action: FilledButton.icon(
+              onPressed: () {
+                setState(() => _failed = false);
+                web.loadRequest(Uri.parse(c.url));
+              },
+              icon: const Icon(Icons.refresh_rounded, size: 18),
+              label: const Text('Try again'),
+            ),
+          ),
+      ],
     );
   }
 
