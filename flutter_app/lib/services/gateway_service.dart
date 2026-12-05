@@ -43,13 +43,6 @@ class GatewayService {
     }
 
     final alreadyRunning = await NativeBridge.isGatewayRunning();
-    _updateState(_state.copyWith(
-      logs: [
-        ..._state.logs,
-        _ts('[DIAG] init: nativeRunning=$alreadyRunning '
-            'autoStart=${prefs.autoStartGateway}'),
-      ],
-    ));
     if (alreadyRunning) {
       _startingAt = DateTime.now();
       _updateState(_state.copyWith(

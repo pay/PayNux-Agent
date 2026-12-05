@@ -192,7 +192,9 @@ class _AresCardState extends State<AresCard> with WidgetsBindingObserver {
             _step(2, 'In Ares: Settings, switch on NextGen, then Connect.'),
             _step(
               3,
-              'Use this address (no login needed on this phone):',
+              dash.lan
+                  ? 'Use this address, then sign in with your dashboard password:'
+                  : 'Use this address (no login needed on this phone):',
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(30, 4, 0, 4),
@@ -208,8 +210,9 @@ class _AresCardState extends State<AresCard> with WidgetsBindingObserver {
               const Padding(
                 padding: EdgeInsets.only(left: 30, top: 6),
                 child: Text(
-                  'Turn off "Allow other devices" in the Dashboard card, '
-                  'or Ares will ask for a dashboard login.',
+                  'LAN mode is on, so Ares may find a Wi-Fi address like '
+                  '192.168.x.x. Save 127.0.0.1 instead: it keeps working on '
+                  'any network.',
                   style: TextStyle(fontSize: 11.5, color: AppColors.statusAmber),
                 ),
               ),
