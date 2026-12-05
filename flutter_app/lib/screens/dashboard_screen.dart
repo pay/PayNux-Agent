@@ -6,6 +6,7 @@ import '../widgets/dashboard_card.dart';
 import '../widgets/paynux_brand.dart';
 import '../widgets/gateway_controls.dart';
 import '../widgets/hermes_setup_card.dart';
+import 'chat_screen.dart';
 import 'terminal_screen.dart';
 import 'logs_screen.dart';
 import 'settings_screen.dart';
@@ -49,6 +50,19 @@ class DashboardScreen extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _buildBrandHeader(),
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: _buildTile(
+              title: 'Chat with Hermes',
+              subtitle: 'Opens inside the app and starts the dashboard for you',
+              icon: Icons.chat_bubble_rounded,
+              featured: true,
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const ChatScreen()),
+              ),
+            ),
+            ),
             const SizedBox(height: 20),
 
             _sectionLabel('GATEWAY CONTROL'),
@@ -80,7 +94,6 @@ class DashboardScreen extends StatelessWidget {
                     title: 'Terminal',
                     subtitle: 'Linux shell',
                     icon: Icons.terminal_rounded,
-                    featured: true,
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute(
                         builder: (_) => const TerminalScreen(),
