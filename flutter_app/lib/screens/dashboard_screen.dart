@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../app.dart';
+import '../services/dashboard_controller.dart';
+import '../services/native_bridge.dart';
 import '../widgets/ares_card.dart';
 import '../widgets/dashboard_card.dart';
 import '../widgets/paynux_brand.dart';
@@ -55,12 +58,10 @@ class DashboardScreen extends StatelessWidget {
               width: double.infinity,
               child: _buildTile(
               title: 'Chat with Hermes',
-              subtitle: 'Opens inside the app and starts the dashboard for you',
+              subtitle: 'Opens Ares and starts the dashboard for you',
               icon: Icons.chat_bubble_rounded,
               featured: true,
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const ChatScreen()),
-              ),
+              onTap: () => _openChat(context),
             ),
             ),
             const SizedBox(height: 20),
@@ -105,10 +106,21 @@ class DashboardScreen extends StatelessWidget {
                 Expanded(
                   child: _buildTile(
                     title: 'Logs',
-                    subtitle: 'Activity & logs',
+                    subtitle: 'Activity',
                     icon: Icons.receipt_long_rounded,
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute(builder: (_) => const LogsScreen()),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _buildTile(
+                    title: 'Built-in chat',
+                    subtitle: 'Terminal style',
+                    icon: Icons.chat_outlined,
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const ChatScreen()),
                     ),
                   ),
                 ),
@@ -239,6 +251,68 @@ class DashboardScreen extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  /// Opens Ares when it is installed (starting the dashboard first so it can
+  /// connect right away); otherwise falls back to the built-in chat.
+  Future<void> _openChat(BuildContext context) async {
+    final navigator = Navigator.of(context);
+    final dash = context.read<DashboardController>();
+
+    var installed = false;
+    try {
+      installed = await NativeBridge.isAppInstalled(AresCard.package);
+    } catch (_) {}
+    if (!context.mounted) return;
+    if (!installed) {
+      navigator.push(MaterialPageRoute(builder: (_) => const ChatScreen()));
+      return;
+    }
+
+    if (!dash.isOn) {
+      if (!dash.isStarting && !dash.busy) dash.start();
+      showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => const AlertDialog(
+          content: Row(
+            children: [
+              SizedBox(
+                width: 24,
+                height: 24,
+                child: CircularProgressIndicator(strokeWidth: 2.5),
+              ),
+              SizedBox(width: 16),
+              Expanded(child: Text('Starting Hermes dashboard...')),
+            ],
+          ),
+        ),
+      );
+      final deadline = DateTime.now().add(const Duration(seconds: 90));
+      while (!dash.isOn &&
+          dash.status != DashboardStatus.error &&
+          DateTime.now().isBefore(deadline)) {
+        await Future<void>.delayed(const Duration(milliseconds: 500));
+      }
+      navigator.pop();
+      if (!context.mounted) return;
+      if (!dash.isOn) {
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+          const SnackBar(
+            content: Text('The dashboard did not start. Check the Dashboard card.'),
+          ),
+        );
+        return;
+      }
+    }
+
+    var launched = false;
+    try {
+      launched = await NativeBridge.launchApp(AresCard.package);
+    } catch (_) {}
+    if (!launched) {
+      navigator.push(MaterialPageRoute(builder: (_) => const ChatScreen()));
+    }
   }
 
   /// Compact quick-access tile (2 per row).
