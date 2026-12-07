@@ -8,7 +8,7 @@ import '../widgets/ares_card.dart';
 import '../widgets/dashboard_card.dart';
 import '../widgets/paynux_brand.dart';
 import '../widgets/gateway_controls.dart';
-import '../widgets/hermes_setup_card.dart';
+import '../widgets/more_tools.dart';
 import 'chat_screen.dart';
 import 'terminal_screen.dart';
 import 'logs_screen.dart';
@@ -66,7 +66,7 @@ class DashboardScreen extends StatelessWidget {
             ),
             const SizedBox(height: 20),
 
-            _sectionLabel('GATEWAY CONTROL'),
+            _sectionLabel('GATEWAY'),
             const SizedBox(height: 10),
             const GatewayControls(),
 
@@ -75,15 +75,7 @@ class DashboardScreen extends StatelessWidget {
             const SizedBox(height: 10),
             const DashboardCard(),
 
-            const SizedBox(height: 22),
-            _sectionLabel('CHAT APP'),
-            const SizedBox(height: 10),
-            const AresCard(),
 
-            const SizedBox(height: 22),
-            _sectionLabel('HERMES SETUP'),
-            const SizedBox(height: 10),
-            const HermesSetupCard(),
 
             const SizedBox(height: 22),
             _sectionLabel('QUICK ACCESS'),
@@ -126,6 +118,9 @@ class DashboardScreen extends StatelessWidget {
                 ),
               ],
             ),
+
+            const SizedBox(height: 14),
+            const MoreTools(),
 
             const SizedBox(height: 22),
             Center(

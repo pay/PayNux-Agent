@@ -6,7 +6,6 @@ import '../constants.dart';
 import '../models/gateway_state.dart';
 import '../models/setup_log.dart';
 import '../providers/gateway_provider.dart';
-import '../screens/logs_screen.dart';
 import '../services/preferences_service.dart';
 import 'paynux_brand.dart';
 import 'setup_terminal_panel.dart' show SetupLogView;
@@ -16,7 +15,7 @@ const Color _muted = Color(0xFFB8C0CC);
 final RegExp _gatewayLogLine = RegExp(r'^(\S+Z)\s+\[(\w+)\]\s?(.*)$');
 final RegExp _controlChars = RegExp(r'[\x00-\x08\x0B\x0C\x0E-\x1F]');
 
-/// Turns raw gateway log strings ("ISO timestamp [LEVEL] text") into terminal
+/// Turns raw gateway log strings ("<iso time> [LEVEL] text") into terminal
 /// lines. Only the newest [limit] lines are kept so the card stays light.
 List<SetupLogLine> gatewayLogLines(List<String> raw, {int limit = 200}) {
   final start = raw.length > limit ? raw.length - limit : 0;
@@ -167,14 +166,6 @@ class _GatewayControlsState extends State<GatewayControls> {
                     onPressed: running ? provider.restart : null,
                   ),
                   IconButton(
-                    tooltip: 'Full logs',
-                    icon: const Icon(Icons.article_outlined, size: 20),
-                    color: Colors.white70,
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => const LogsScreen()),
-                    ),
-                  ),
-                  IconButton(
                     tooltip: showDetails ? 'Hide log' : 'Live log',
                     icon: Icon(
                       showDetails ? Icons.expand_less : Icons.terminal,
@@ -198,7 +189,8 @@ class _GatewayControlsState extends State<GatewayControls> {
                     ),
                   ),
                 ),
-              const SizedBox(height: 4),
+              if (showDetails) ...[
+                const SizedBox(height: 4),
               InkWell(
                 onTap: () => _setAutoStart(!_autoStart),
                 borderRadius: BorderRadius.circular(8),
@@ -221,7 +213,6 @@ class _GatewayControlsState extends State<GatewayControls> {
                   ),
                 ),
               ),
-              if (showDetails) ...[
                 const SizedBox(height: 8),
                 _terminal(context, state, starting),
               ],

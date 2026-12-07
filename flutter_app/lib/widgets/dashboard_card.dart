@@ -110,21 +110,6 @@ class _DashboardCardState extends State<DashboardCard> {
                     : null,
               ),
               IconButton(
-                tooltip: 'Copy URL',
-                icon: const Icon(Icons.copy_rounded, size: 20),
-                color: Colors.white70,
-                onPressed: () async {
-                  final messenger = ScaffoldMessenger.maybeOf(context);
-                  await Clipboard.setData(ClipboardData(text: c.url));
-                  messenger?.showSnackBar(
-                    const SnackBar(
-                      content: Text('URL copied'),
-                      duration: Duration(seconds: 2),
-                    ),
-                  );
-                },
-              ),
-              IconButton(
                 tooltip: showDetails ? 'Hide log' : 'Options and log',
                 icon: Icon(
                   showDetails ? Icons.expand_less : Icons.terminal,
@@ -146,13 +131,13 @@ class _DashboardCardState extends State<DashboardCard> {
                 ),
               ),
             ),
-          const SizedBox(height: 4),
-          _switchRow(
-            'Auto-start with the app',
-            c.autoStart,
-            c.setAutoStart,
-          ),
           if (showDetails) ...[
+            const SizedBox(height: 4),
+            _switchRow(
+              'Auto-start with the app',
+              c.autoStart,
+              c.setAutoStart,
+            ),
             _switchRow(
               'Allow other devices (0.0.0.0)',
               c.lan,
