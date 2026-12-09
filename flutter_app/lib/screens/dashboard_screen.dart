@@ -54,16 +54,7 @@ class DashboardScreen extends StatelessWidget {
           children: [
             _buildBrandHeader(),
             const SizedBox(height: 12),
-            SizedBox(
-              width: double.infinity,
-              child: _buildTile(
-              title: 'Chat with Hermes',
-              subtitle: 'Opens Ares and starts the dashboard for you',
-              icon: Icons.chat_bubble_rounded,
-              featured: true,
-              onTap: () => _openChat(context),
-            ),
-            ),
+            _buildChatRow(context),
             const SizedBox(height: 20),
 
             _sectionLabel('GATEWAY'),
@@ -159,7 +150,7 @@ class DashboardScreen extends StatelessWidget {
   Widget _buildBrandHeader() {
     return Container(
       width: double.infinity,
-      height: 132,
+      height: 88,
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         gradient: const LinearGradient(
@@ -179,7 +170,7 @@ class DashboardScreen extends StatelessWidget {
           Positioned(
             right: -4,
             bottom: 0,
-            height: 132,
+            height: 88,
             child: Image.asset(
               'assets/paynux_mascot.png',
               fit: BoxFit.fitHeight,
@@ -187,7 +178,7 @@ class DashboardScreen extends StatelessWidget {
             ),
           ),
           const Padding(
-            padding: EdgeInsets.fromLTRB(18, 0, 150, 0),
+            padding: EdgeInsets.fromLTRB(18, 0, 118, 0),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -198,32 +189,16 @@ class DashboardScreen extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     color: Colors.white,
-                    fontSize: 19,
+                    fontSize: 18,
                     fontWeight: FontWeight.w800,
                     letterSpacing: -0.5,
                   ),
                 ),
-                SizedBox(height: 5),
+                SizedBox(height: 4),
                 Text(
                   'Smart Agent • Always Online',
                   maxLines: 2,
                   style: TextStyle(color: _muted, fontSize: 11),
-                ),
-                SizedBox(height: 10),
-                Row(
-                  children: [
-                    Icon(Icons.circle, color: _orange, size: 7),
-                    SizedBox(width: 6),
-                    Text(
-                      'CONTROL CENTER',
-                      style: TextStyle(
-                        color: _orange,
-                        fontSize: 9,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 1.3,
-                      ),
-                    ),
-                  ],
                 ),
               ],
             ),
@@ -243,6 +218,68 @@ class DashboardScreen extends StatelessWidget {
           fontSize: 10,
           fontWeight: FontWeight.w800,
           letterSpacing: 1.5,
+        ),
+      ),
+    );
+  }
+
+  /// Primary action: one slim row.
+  Widget _buildChatRow(BuildContext context) {
+    return Material(
+      color: const Color(0xFF211711),
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: () => _openChat(context),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: _orange.withAlpha(100)),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [_orange.withAlpha(40), _red.withAlpha(20)],
+                  ),
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                child: const Icon(
+                  Icons.chat_bubble_rounded,
+                  color: _orange,
+                  size: 20,
+                ),
+              ),
+              const SizedBox(width: 12),
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Chat with Hermes',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    SizedBox(height: 2),
+                    Text(
+                      'Opens Ares, starts the dashboard for you',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: _muted, fontSize: 11.5),
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(Icons.chevron_right, color: _orange),
+            ],
+          ),
         ),
       ),
     );
@@ -310,16 +347,15 @@ class DashboardScreen extends StatelessWidget {
     }
   }
 
-  /// Compact quick-access tile (2 per row).
+  /// Compact quick-access tile (3 per row).
   Widget _buildTile({
     required String title,
     required String subtitle,
     required IconData icon,
     required VoidCallback onTap,
-    bool featured = false,
   }) {
     return Material(
-      color: featured ? const Color(0xFF211711) : _surface,
+      color: _surface,
       borderRadius: BorderRadius.circular(16),
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
@@ -328,10 +364,7 @@ class DashboardScreen extends StatelessWidget {
           padding: const EdgeInsets.all(13),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: featured ? _orange.withAlpha(100) : _border,
-              width: featured ? 1 : 0.7,
-            ),
+            border: Border.all(color: _border, width: 0.7),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -340,17 +373,12 @@ class DashboardScreen extends StatelessWidget {
                 width: 38,
                 height: 38,
                 decoration: BoxDecoration(
-                  gradient: featured
-                      ? LinearGradient(
-                          colors: [_orange.withAlpha(40), _red.withAlpha(20)],
-                        )
-                      : null,
-                  color: featured ? null : _elevated,
+                  color: _elevated,
                   borderRadius: BorderRadius.circular(11),
                 ),
                 child: Icon(
                   icon,
-                  color: featured ? _orange : const Color(0xFFB5BFCC),
+                  color: const Color(0xFFB5BFCC),
                   size: 20,
                 ),
               ),
