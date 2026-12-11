@@ -5,9 +5,8 @@ import '../app.dart';
 import '../services/dashboard_controller.dart';
 import '../services/native_bridge.dart';
 import '../widgets/ares_card.dart';
-import '../widgets/dashboard_card.dart';
 import '../widgets/paynux_brand.dart';
-import '../widgets/gateway_controls.dart';
+import '../widgets/hermes_services_card.dart';
 import '../widgets/more_tools.dart';
 import 'chat_screen.dart';
 import 'terminal_screen.dart';
@@ -57,15 +56,9 @@ class DashboardScreen extends StatelessWidget {
             _buildChatRow(context),
             const SizedBox(height: 20),
 
-            _sectionLabel('GATEWAY'),
+            _sectionLabel('HERMES'),
             const SizedBox(height: 10),
-            const GatewayControls(),
-
-            const SizedBox(height: 22),
-            _sectionLabel('DASHBOARD'),
-            const SizedBox(height: 10),
-            const DashboardCard(),
-
+            const HermesServicesCard(),
 
 
             const SizedBox(height: 22),
