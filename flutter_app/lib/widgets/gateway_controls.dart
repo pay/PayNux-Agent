@@ -15,7 +15,7 @@ const Color _muted = Color(0xFFB8C0CC);
 final RegExp _gatewayLogLine = RegExp(r'^(\S+Z)\s+\[(\w+)\]\s?(.*)$');
 final RegExp _controlChars = RegExp(r'[\x00-\x08\x0B\x0C\x0E-\x1F]');
 
-/// Turns raw gateway log strings ("<iso time> [LEVEL] text") into terminal
+/// Turns raw gateway log strings (`<iso time> [LEVEL] text`) into terminal
 /// lines. Only the newest [limit] lines are kept so the card stays light.
 List<SetupLogLine> gatewayLogLines(List<String> raw, {int limit = 200}) {
   final start = raw.length > limit ? raw.length - limit : 0;
